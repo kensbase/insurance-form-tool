@@ -235,11 +235,16 @@ padding-right:8px;
       gap:16px;
       align-content:start;
     }
-    /* 受益人資料區塊較長，各自獨立佔滿一列，其餘兩區塊並排 */
-    main .section:nth-child(1){ grid-column:1; }
-    main .section:nth-child(2){ grid-column:2; }
-    main .section:nth-child(3),
-    main .section:nth-child(4){ grid-column:1 / -1; }
+    /* 個人資料在左欄跨兩列，職業資料與投保商品名稱疊在右欄；
+       受益人資料區塊較長，各自獨立佔滿一列 */
+    /* 第2列設為 1fr：個人資料跨兩列多出的高度全給第2列，右欄兩張卡片才會緊貼 */
+    main{ grid-template-rows:auto 1fr; }
+    main .section{ align-self:start; }
+    main .section:nth-child(1){ grid-column:1; grid-row:span 2; }
+    main .section:nth-child(2),
+    main .section:nth-child(3){ grid-column:2; }
+    main .section:nth-child(4),
+    main .section:nth-child(5){ grid-column:1 / -1; }
 
     /* 畫面夠寬，按鈕改回雙欄（two-col）並排，
        每欄寬度足以容納約10個字不換行 */
@@ -355,6 +360,14 @@ padding-right:8px;
   </div>
 
   <div class="section">
+    <h2>投保商品名稱</h2>
+    <div class="field">
+      <label>投保商品名稱</label>
+      <input type="text" id="productName" placeholder="例：周大福匠心飛越儲蓄保險計劃">
+    </div>
+  </div>
+
+  <div class="section">
     <h2>受益人資料 Beneficiary</h2>
     <div class="two-col">
       <div class="field">
@@ -419,7 +432,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.8.0</p>
+    <p>版本 v1.9.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -720,8 +733,8 @@ const CTF_FIELD_MAP = [
   {page:2,  x:401.77, bottom:420.14, field:'dobYear'},
   {page:2,  x:195.73, bottom:449.70, field:'fixed', text:'Taiwan ID:', size:11, latin:true, color:[0,0,1]},
   {page:2,  x:257.45, bottom:452.29, field:'idNumber', size:9},
-  // p6 7. 產品建議：舊版範本內建的兩項推介產品
-  {page:6,  x:199.04, bottom:243.06, field:'fixed', text:'周大福匠心飛越儲蓄保險計劃', size:9, color:[0,0,1]},
+  // p6 7. 產品建議：第一項為使用者輸入的投保商品名稱，第二項沿用舊版範本內建的固定產品
+  {page:6,  x:199.04, bottom:243.06, field:'productName', size:9, color:[0,0,1]},
   {page:6,  x:199.04, bottom:257.07, field:'fixed', text:'中國人壽傲瓏盛世儲蓄保險', size:9, color:[0,0,1]},
   // p7 聲明及確認：新版多了一段聲明，申請人簽署欄比舊版下移 218.4pt
   {page:7,  x:96.81,  bottom:471.37, field:'chineseName'},
@@ -859,6 +872,12 @@ const DINGXIN_FIELD_MAP = [
   {page:10, x:111.97, bottom:403.96, field:'occupation'},
   {page:10, x:372.97, bottom:404.80, field:'industry'},
 
+  // 第15頁：FNA表 第5頁 產品介紹 a. CTFLIFE 基本計劃名稱。範本內建藍字
+  // 「匠心．飛越」儲蓄保險計劃，改為使用者輸入的投保商品名稱：一律先蓋白
+  // （未輸入時留空），再以與同列 CTFLIFE / 終身相同的藍色、字級寫入
+  {page:14, x:207.95, bottom:429.37, field:'productName', size:11, color:[0,0,1], alwaysWipe:true,
+    wipe:{x0:207.0, y0:418.5, x1:352.0, y1:433.5}},
+
   // 第17頁：FNA表 第7頁 客戶聲明簽署頁
   {page:16, x:109.45, bottom:468.78, field:'chineseName'},
 ];
@@ -966,7 +985,7 @@ function normalizePhone(raw){
 function getValues(){
   const ids = ['chineseSurname','chineseGivenName','englishSurname','englishGivenName',
     'dob','nationality','idNumber','education','maritalStatus','contactNumber','email',
-    'address','occupation','industry','companyName','companyAddress',
+    'address','occupation','industry','companyName','companyAddress','productName',
     'beneficiaryInfo','beneficiaryChineseName','beneficiaryDob','beneficiaryPassport','beneficiaryAddress',
     'beneficiary2Info','beneficiary2ChineseName','beneficiary2Dob','beneficiary2Passport','beneficiary2Address'];
   const vals = {};
@@ -1066,7 +1085,7 @@ async function fillPdfFor(pdfBase64, fieldMap, values, onProgress, checkboxOps){
     for(const e of entries){
       // text: fixed wording drawn for every client (e.g. answers baked into old templates)
       const val = e.text || values[e.field];
-      if(!val) continue;
+      if(!val && !e.alwaysWipe) continue;
       const fontSize = e.size || FONT_PT;
       const y = pageHeight - e.bottom;
       const drawFont = e.latin ? latinFont : font;
@@ -1083,6 +1102,8 @@ async function fillPdfFor(pdfBase64, fieldMap, values, onProgress, checkboxOps){
           color: PDFLib.rgb(1, 1, 1),
         });
       }
+      // alwaysWipe: the template's own baked-in value is replaced even when the input is empty
+      if(!val) continue;
       if(e.wrap){
         const lines = wrapTextPdf(drawFont, val, fontSize, e.maxWidth || 400);
         const lh = e.lineHeight || 14;
@@ -1315,6 +1336,7 @@ const CSV_LABEL_TO_ID = {
   '行業': 'industry',
   '公司名稱': 'companyName',
   '公司地址': 'companyAddress',
+  '投保商品名稱': 'productName',
   '受益人英文姓名': 'beneficiaryInfo',
   '受益人中文姓名': 'beneficiaryChineseName',
   '受益人出生日期(YYYY-MM-DD)': 'beneficiaryDob',
@@ -1360,6 +1382,7 @@ function exportCsv(){
     ['行業', values.industry],
     ['公司名稱', values.companyName],
     ['公司地址', values.companyAddress],
+    ['投保商品名稱', values.productName],
     ['受益人英文姓名', values.beneficiaryInfo],
     ['受益人中文姓名', values.beneficiaryChineseName],
     ['受益人出生日期(YYYY-MM-DD)', rawBeneficiaryDob],
