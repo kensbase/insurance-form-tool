@@ -235,7 +235,7 @@ padding-right:8px;
       gap:16px;
       align-content:start;
     }
-    /* 個人資料在左欄跨兩列，職業資料與投保商品名稱疊在右欄；
+    /* 個人資料在左欄跨兩列，投保商品名稱與職業資料疊在右欄；
        受益人資料區塊較長，各自獨立佔滿一列 */
     /* 第2列設為 1fr：個人資料跨兩列多出的高度全給第2列，右欄兩張卡片才會緊貼 */
     main{ grid-template-rows:auto 1fr; }
@@ -340,6 +340,14 @@ padding-right:8px;
   </div>
 
   <div class="section">
+    <h2>投保商品名稱</h2>
+    <div class="field">
+      <label>投保商品名稱</label>
+      <input type="text" id="productName" placeholder="例：周大福匠心飛越儲蓄保險計劃">
+    </div>
+  </div>
+
+  <div class="section">
     <h2>職業資料 Occupation</h2>
     <div class="field">
       <label>職稱（Director / Owner / Position 名稱）</label>
@@ -356,14 +364,6 @@ padding-right:8px;
     <div class="field">
       <label>公司地址</label>
       <input type="text" id="companyAddress" placeholder="請輸入公司地址">
-    </div>
-  </div>
-
-  <div class="section">
-    <h2>投保商品名稱</h2>
-    <div class="field">
-      <label>投保商品名稱</label>
-      <input type="text" id="productName" placeholder="例：周大福匠心飛越儲蓄保險計劃">
     </div>
   </div>
 
@@ -432,7 +432,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.9.0</p>
+    <p>版本 v1.9.1</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
