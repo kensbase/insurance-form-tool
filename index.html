@@ -432,7 +432,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.9.3</p>
+    <p>版本 v1.9.4</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -522,11 +522,11 @@ const FIELD_MAP = [
   {page:7, x:70.0,  bottom:106.9, field:'englishName',    wx0:64,  wx1:305, wtop:93,  wbottom:109},
   {page:7, x:85.0,  bottom:170.1, field:'beneficiaryInfo', wrap:true, maxWidth:450, lineHeight:14,
                                    wx0:73, wx1:540, wtop:145, wbottom:184},
-  {page:7, x:87.7,  bottom:225.6, field:'beneficiaryAddress', wx0:73, wx1:540, wtop:198, wbottom:253},
+  // 「Addresses (if different to the Insured)」：受益人地址只有勾選「地址不同」時才填，否則留空
+  {page:7, x:87.7,  bottom:225.6, field:'beneficiaryAddressIfDiffer', wx0:73, wx1:540, wtop:198, wbottom:253},
   // 第二受益人：Appendix I 第2個受益人框（標籤整段比第1框下移 126.6pt）
   {page:7, x:85.0,  bottom:296.7, field:'beneficiary2Info', wrap:true, maxWidth:450, lineHeight:14,
                                    wx0:73, wx1:540, wtop:272, wbottom:310},
-  // 「Addresses (if different to the Insured)」：只有勾選「地址不同」時才填，否則留空
   {page:7, x:87.7,  bottom:352.1, field:'beneficiary2AddressIfDiffer', wx0:73, wx1:540, wtop:325, wbottom:380},
   {page:7, x:163.9, bottom:602.4, field:'chineseName',    wx0:159, wx1:283, wtop:588, wbottom:604},
 
@@ -1012,6 +1012,7 @@ function getValues(){
   // Beneficiary address defaults to the applicant's own address unless the
   // "different from applicant" checkbox is ticked and a separate address is given.
   const addressDiffers = document.getElementById('beneficiaryAddressDiffer').checked;
+  vals.beneficiaryAddressIfDiffer = addressDiffers ? vals.beneficiaryAddress : '';
   vals.beneficiaryAddress = (addressDiffers && vals.beneficiaryAddress) ? vals.beneficiaryAddress : vals.address;
   // Second beneficiary is optional: only when any of its own fields is filled
   // do we default its address and add the fixed row labels on the supplement form.
