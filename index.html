@@ -235,10 +235,11 @@ padding-right:8px;
       gap:16px;
       align-content:start;
     }
-    /* 受益人資料區塊較長，獨立佔滿一列，其餘兩區塊並排 */
+    /* 受益人資料區塊較長，各自獨立佔滿一列，其餘兩區塊並排 */
     main .section:nth-child(1){ grid-column:1; }
     main .section:nth-child(2){ grid-column:2; }
-    main .section:nth-child(3){ grid-column:1 / -1; }
+    main .section:nth-child(3),
+    main .section:nth-child(4){ grid-column:1 / -1; }
 
     /* 畫面夠寬，按鈕改回雙欄（two-col）並排，
        每欄寬度足以容納約10個字不換行 */
@@ -385,8 +386,40 @@ padding-right:8px;
     </div>
   </div>
 
+  <div class="section">
+    <h2>第二受益人資料 Beneficiary 2（選填）</h2>
+    <div class="two-col">
+      <div class="field">
+        <label>第二受益人英文姓名（與護照相同）</label>
+        <input type="text" id="beneficiary2Info" placeholder="例：Mary Wang">
+      </div>
+      <div class="field">
+        <label>第二受益人中文姓名</label>
+        <input type="text" id="beneficiary2ChineseName" placeholder="例：王小美">
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label>第二受益人出生日期</label>
+        <input type="date" id="beneficiary2Dob" min="1900-01-01" max="2026-07-17">
+      </div>
+      <div class="field">
+        <label>第二受益人護照號碼</label>
+        <input type="text" id="beneficiary2Passport" placeholder="例：A123456789">
+      </div>
+    </div>
+    <label class="checkbox-field">
+      <input type="checkbox" id="beneficiary2AddressDiffer">
+      第二受益人地址與申請人（本人）地址不同
+    </label>
+    <div class="field" id="beneficiary2AddressField" style="display:none;">
+      <label>第二受益人地址</label>
+      <input type="text" id="beneficiary2Address" placeholder="請輸入第二受益人地址">
+    </div>
+  </div>
+
   <div class="page-footnote">
-    <p>版本 v1.6.1</p>
+    <p>版本 v1.7.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -481,6 +514,10 @@ const FIELD_MAP = [
   {page:7, x:85.0,  bottom:170.1, field:'beneficiaryInfo', wrap:true, maxWidth:450, lineHeight:14,
                                    wx0:73, wx1:540, wtop:145, wbottom:184},
   {page:7, x:87.7,  bottom:225.6, field:'beneficiaryAddress', wx0:73, wx1:540, wtop:198, wbottom:253},
+  // 第二受益人：Appendix I 第2個受益人框（標籤整段比第1框下移 126.6pt）
+  {page:7, x:85.0,  bottom:296.7, field:'beneficiary2Info', wrap:true, maxWidth:450, lineHeight:14,
+                                   wx0:73, wx1:540, wtop:272, wbottom:310},
+  {page:7, x:87.7,  bottom:352.1, field:'beneficiary2Address', wx0:73, wx1:540, wtop:325, wbottom:380},
   {page:7, x:163.9, bottom:602.4, field:'chineseName',    wx0:159, wx1:283, wtop:588, wbottom:604},
 
   {page:8, x:234.0, bottom:158.0, field:'englishName'},
@@ -680,12 +717,26 @@ const SUPP_FIELD_MAP = [
   {page:2, x:335.45, bottom:410.96, field:'beneficiaryDob'},
   {page:2, x:253.38, bottom:651.37, field:'beneficiaryPassport', size:8.5},
   {page:2, x:352.39, bottom:651.37, field:'beneficiaryAddress'},
+  // 第4頁：實益擁有人表格 - 第4列（第二受益人，表格列距 18.72pt）
+  {page:2, x:114.58, bottom:429.22, field:'beneficiary2Info'},
+  {page:2, x:229.62, bottom:429.68, field:'beneficiary2ChineseName'},
+  {page:2, x:335.45, bottom:429.68, field:'beneficiary2Dob'},
+  {page:2, x:253.38, bottom:670.09, field:'beneficiary2Passport', size:8.5},
+  {page:2, x:352.39, bottom:670.09, field:'beneficiary2Address'},
+  // 第3列在範本上預印了藍色（0,0,1）Arial 的 Taiwan / Taiwan Passport /
+  // Trust Beneficiary，第4列沒有，有第二受益人時以相同字型、顏色、大小補上
+  // （bottom 為第3列文字基線 + 18.72）
+  {page:2, x:464.66, bottom:427.62, field:'beneficiary2Nationality', size:12, latin:true, color:[0,0,1]},
+  {page:2, x:130.20, bottom:668.53, field:'beneficiary2IdType', size:12, latin:true, color:[0,0,1]},
+  {page:2, x:305.23, bottom:666.39, field:'beneficiary2Role', size:6, latin:true, color:[0,0,1]},
 
   // 第5頁：實益擁有人地址延續欄（居住地址／永久地址各兩欄，內容相同）
   {page:3, x:112.27, bottom:141.89, field:'address'},
   {page:3, x:332.23, bottom:141.31, field:'address'},
   {page:3, x:111.49, bottom:159.82, field:'beneficiaryAddress'},
   {page:3, x:332.69, bottom:160.64, field:'beneficiaryAddress'},
+  {page:3, x:111.49, bottom:178.54, field:'beneficiary2Address'},
+  {page:3, x:332.69, bottom:179.36, field:'beneficiary2Address'},
 
   // 第15頁：BOSS電子服務授權書 - Life Insured 資料
   {page:14, x:173.47, bottom:468.94, field:'chineseName'},
@@ -865,7 +916,8 @@ function getValues(){
   const ids = ['chineseSurname','chineseGivenName','englishSurname','englishGivenName',
     'dob','nationality','idNumber','education','maritalStatus','contactNumber','email',
     'address','occupation','industry','companyName','companyAddress',
-    'beneficiaryInfo','beneficiaryChineseName','beneficiaryDob','beneficiaryPassport','beneficiaryAddress'];
+    'beneficiaryInfo','beneficiaryChineseName','beneficiaryDob','beneficiaryPassport','beneficiaryAddress',
+    'beneficiary2Info','beneficiary2ChineseName','beneficiary2Dob','beneficiary2Passport','beneficiary2Address'];
   const vals = {};
   ids.forEach(id => { vals[id] = document.getElementById(id).value.trim(); });
   const rawDob = vals.dob;
@@ -886,14 +938,28 @@ function getValues(){
   // "different from applicant" checkbox is ticked and a separate address is given.
   const addressDiffers = document.getElementById('beneficiaryAddressDiffer').checked;
   vals.beneficiaryAddress = (addressDiffers && vals.beneficiaryAddress) ? vals.beneficiaryAddress : vals.address;
+  // Second beneficiary is optional: only when any of its own fields is filled
+  // do we default its address and add the fixed row labels on the supplement form.
+  vals.beneficiary2Dob = formatDob(vals.beneficiary2Dob);
+  const hasBeneficiary2 = !!(vals.beneficiary2Info || vals.beneficiary2ChineseName || vals.beneficiary2Dob || vals.beneficiary2Passport);
+  const address2Differs = document.getElementById('beneficiary2AddressDiffer').checked;
+  vals.beneficiary2Address = !hasBeneficiary2 ? ''
+    : (address2Differs && vals.beneficiary2Address) ? vals.beneficiary2Address : vals.address;
+  vals.beneficiary2Nationality = hasBeneficiary2 ? 'Taiwan' : '';
+  vals.beneficiary2IdType = hasBeneficiary2 ? 'Taiwan Passport' : '';
+  vals.beneficiary2Role = hasBeneficiary2 ? 'Trust Beneficiary' : '';
   return vals;
 }
 
 function syncBeneficiaryAddressField(){
-  const differs = document.getElementById('beneficiaryAddressDiffer').checked;
-  document.getElementById('beneficiaryAddressField').style.display = differs ? '' : 'none';
+  [['beneficiaryAddressDiffer','beneficiaryAddressField'],
+   ['beneficiary2AddressDiffer','beneficiary2AddressField']].forEach(([cbId, fieldId]) => {
+    const differs = document.getElementById(cbId).checked;
+    document.getElementById(fieldId).style.display = differs ? '' : 'none';
+  });
 }
 document.getElementById('beneficiaryAddressDiffer').addEventListener('change', syncBeneficiaryAddressField);
+document.getElementById('beneficiary2AddressDiffer').addEventListener('change', syncBeneficiaryAddressField);
 syncBeneficiaryAddressField();
 
 // Cache the decoded font bytes (base64 -> Uint8Array) so repeated fills don't
@@ -929,6 +995,8 @@ async function fillPdfFor(pdfBase64, fieldMap, values, onProgress, checkboxOps){
   const pdfDoc = await PDFLib.PDFDocument.load(templateBytes);
   pdfDoc.registerFontkit(fontkit);
   const font = await pdfDoc.embedFont(getFontBytes(), { subset: false });
+  // Helvetica is only embedded for maps that mimic the template's own Arial labels (latin:true).
+  const latinFont = fieldMap.some(e => e.latin) ? await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica) : null;
   const pages = pdfDoc.getPages();
   const numPages = pages.length;
 
@@ -949,6 +1017,8 @@ async function fillPdfFor(pdfBase64, fieldMap, values, onProgress, checkboxOps){
       if(!val) continue;
       const fontSize = e.size || FONT_PT;
       const y = pageHeight - e.bottom;
+      const drawFont = e.latin ? latinFont : font;
+      const color = e.color ? PDFLib.rgb(...e.color) : PDFLib.rgb(0.102, 0.102, 0.549);
       if(e.wipe){
         // A handful of source templates leave a stray blue placeholder
         // label baked into the "blank" version itself at this exact spot
@@ -962,17 +1032,17 @@ async function fillPdfFor(pdfBase64, fieldMap, values, onProgress, checkboxOps){
         });
       }
       if(e.wrap){
-        const lines = wrapTextPdf(font, val, fontSize, e.maxWidth || 400);
+        const lines = wrapTextPdf(drawFont, val, fontSize, e.maxWidth || 400);
         const lh = e.lineHeight || 14;
         lines.forEach((line, idx) => {
-          page.drawText(line, { x: e.x, y: y - idx*lh, size: fontSize, font, color: PDFLib.rgb(0.102, 0.102, 0.549) });
+          page.drawText(line, { x: e.x, y: y - idx*lh, size: fontSize, font: drawFont, color });
         });
       } else {
         // align:'right' treats e.x as the RIGHT edge to end at (e.g. a
         // digit that needs to sit flush against a fixed label to its right,
         // such as "27" immediately before a printed "日").
-        const drawX = e.align === 'right' ? e.x - font.widthOfTextAtSize(val, fontSize) : e.x;
-        page.drawText(val, { x: drawX, y, size: fontSize, font, color: PDFLib.rgb(0.102, 0.102, 0.549) });
+        const drawX = e.align === 'right' ? e.x - drawFont.widthOfTextAtSize(val, fontSize) : e.x;
+        page.drawText(val, { x: drawX, y, size: fontSize, font: drawFont, color });
       }
     }
   }
@@ -1168,8 +1238,10 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   document.querySelectorAll('input, textarea, select').forEach(el => {
     if(el.id === 'nationality'){ el.value = '台灣'; }
     else if(el.id === 'dob'){ el.value = '1981-08-27'; }
+    else if(el.type === 'checkbox'){ el.checked = false; }
     else { el.value = ''; }
   });
+  syncBeneficiaryAddressField();
   setStatus('已清空');
 });
 
@@ -1198,6 +1270,11 @@ const CSV_LABEL_TO_ID = {
   '受益人出生日期(YYYY-MM-DD)': 'beneficiaryDob',
   '受益人護照號碼': 'beneficiaryPassport',
   '受益人地址': 'beneficiaryAddress',
+  '第二受益人英文姓名': 'beneficiary2Info',
+  '第二受益人中文姓名': 'beneficiary2ChineseName',
+  '第二受益人出生日期(YYYY-MM-DD)': 'beneficiary2Dob',
+  '第二受益人護照號碼': 'beneficiary2Passport',
+  '第二受益人地址': 'beneficiary2Address',
 };
 
 function csvEscape(val){
@@ -1212,6 +1289,7 @@ function exportCsv(){
   const values = getValues();
   const rawDob = document.getElementById('dob').value; // keep ISO format so it can be re-imported
   const rawBeneficiaryDob = document.getElementById('beneficiaryDob').value;
+  const rawBeneficiary2Dob = document.getElementById('beneficiary2Dob').value;
   const rows = [
     ['欄位', '內容'],
     ['中文姓', values.chineseSurname],
@@ -1237,6 +1315,11 @@ function exportCsv(){
     ['受益人出生日期(YYYY-MM-DD)', rawBeneficiaryDob],
     ['受益人護照號碼', values.beneficiaryPassport],
     ['受益人地址', values.beneficiaryAddress],
+    ['第二受益人英文姓名', values.beneficiary2Info],
+    ['第二受益人中文姓名', values.beneficiary2ChineseName],
+    ['第二受益人出生日期(YYYY-MM-DD)', rawBeneficiary2Dob],
+    ['第二受益人護照號碼', values.beneficiary2Passport],
+    ['第二受益人地址', values.beneficiary2Address],
   ];
   const csvContent = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
   const blob = new Blob(['\uFEFF' + csvContent], {type: 'text/csv;charset=utf-8;'});
@@ -1294,6 +1377,15 @@ function importCsvText(text){
     applied++;
   });
   if(applied === 0) throw new Error('找不到可匯入的欄位，請確認是用本工具匯出的 CSV');
+  // Exported beneficiary addresses fall back to the applicant's address, so
+  // re-tick "address differs" only when the imported one is actually different.
+  const applicantAddress = document.getElementById('address').value.trim();
+  [['beneficiaryAddress','beneficiaryAddressDiffer'],
+   ['beneficiary2Address','beneficiary2AddressDiffer']].forEach(([addrId, cbId]) => {
+    const addr = document.getElementById(addrId).value.trim();
+    document.getElementById(cbId).checked = !!addr && addr !== applicantAddress;
+  });
+  syncBeneficiaryAddressField();
   return applied;
 }
 
