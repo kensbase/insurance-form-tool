@@ -432,7 +432,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.9.2</p>
+    <p>版本 v1.9.3</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -526,7 +526,8 @@ const FIELD_MAP = [
   // 第二受益人：Appendix I 第2個受益人框（標籤整段比第1框下移 126.6pt）
   {page:7, x:85.0,  bottom:296.7, field:'beneficiary2Info', wrap:true, maxWidth:450, lineHeight:14,
                                    wx0:73, wx1:540, wtop:272, wbottom:310},
-  {page:7, x:87.7,  bottom:352.1, field:'beneficiary2Address', wx0:73, wx1:540, wtop:325, wbottom:380},
+  // 「Addresses (if different to the Insured)」：只有勾選「地址不同」時才填，否則留空
+  {page:7, x:87.7,  bottom:352.1, field:'beneficiary2AddressIfDiffer', wx0:73, wx1:540, wtop:325, wbottom:380},
   {page:7, x:163.9, bottom:602.4, field:'chineseName',    wx0:159, wx1:283, wtop:588, wbottom:604},
 
   {page:8, x:234.0, bottom:158.0, field:'englishName'},
@@ -1017,6 +1018,7 @@ function getValues(){
   vals.beneficiary2Dob = formatDob(vals.beneficiary2Dob);
   const hasBeneficiary2 = !!(vals.beneficiary2Info || vals.beneficiary2ChineseName || vals.beneficiary2Dob || vals.beneficiary2Passport);
   const address2Differs = document.getElementById('beneficiary2AddressDiffer').checked;
+  vals.beneficiary2AddressIfDiffer = (hasBeneficiary2 && address2Differs) ? vals.beneficiary2Address : '';
   vals.beneficiary2Address = !hasBeneficiary2 ? ''
     : (address2Differs && vals.beneficiary2Address) ? vals.beneficiary2Address : vals.address;
   vals.beneficiary2Nationality = hasBeneficiary2 ? 'Taiwan' : '';
