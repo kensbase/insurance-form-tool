@@ -432,7 +432,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.9.1</p>
+    <p>版本 v1.9.2</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -532,6 +532,10 @@ const FIELD_MAP = [
   {page:8, x:234.0, bottom:158.0, field:'englishName'},
   {page:8, x:346.0, bottom:242.0, field:'idNumber'},
   {page:8, x:153.0, bottom:322.0, field:'address'},
+  // 第9頁 Name of proposed insurance policy 保險產品名稱：範本內建藍字
+  // 「周大福匠心飛越儲蓄保險計劃」，改為使用者輸入的投保商品名稱（一律先蓋白，未輸入時留空）
+  {page:8, x:68.0, bottom:374.0, field:'productName', size:11, color:[0,0,1], alwaysWipe:true,
+    wipe:{x0:67.5, y0:363.5, x1:212.0, y1:375.3}},
 ];
 
 const PAGE_W = 595.32, PAGE_H = 841.92;
