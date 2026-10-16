@@ -432,7 +432,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.10.1</p>
+    <p>版本 v1.10.2</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -995,7 +995,9 @@ const GENERALI_FIELD_MAP = [
   // ===== p15 投保書第3頁 基本計劃 =====
   {page:15, x:54.9,  bottom:83.7,  field:'productName', size:9, maxWidth:128},
 
-  // ===== p20 投保書第8頁 中介人 =====
+  // ===== p20 投保書第8頁 代他人行事（勾「是」）的實益擁有人姓名、身分證；中介人 =====
+  {page:20, x:144.6, bottom:300.9, field:'englishName', size:12},
+  {page:20, x:356.4, bottom:300.9, field:'idNumber', size:12},
   {page:20, x:59.0,  bottom:782.3, text:'Ngan Kin Fung', size:11, color:GENERALI_BLACK},
   {page:20, x:327.6, bottom:782.3, text:'IA7403', size:11, color:GENERALI_BLACK},
 
@@ -1009,7 +1011,7 @@ const GENERALI_FIELD_MAP = [
   {page:27, x:312.1, bottom:706.7, text:'97581998', size:11, color:GENERALI_BLACK},
 ];
 
-// 預設勾選（範本中每位客戶都相同的答案，只保留 FNA 部分；投保書與中介人報告的預設答案依使用者指示不畫），
+// 預設勾選（範本中每位客戶都相同的答案，只保留 FNA 部分與投保書 p8 代他人行事「是」；其餘投保書與中介人報告的預設答案依使用者指示不畫），
 // 座標為空白範本的方框位置
 const GENERALI_PRESET_TICKS = [
   {page:0, x:50.64, y:423.28, size:11.18},  // FNA p1 7.退休年齡 65歲
@@ -1037,6 +1039,7 @@ const GENERALI_PRESET_TICKS = [
   {page:5, x:236.35, y:539.72, size:13.15},  // FNA p6 第2列 欄2-A
   {page:5, x:437.07, y:540.86, size:10.69},  // FNA p6 第2列 欄3-G
   {page:6, x:72.82, y:121.13, size:10.66},  // FNA p7 第五部分(A) 沒有偏差
+  {page:20, x:108.64, y:261.23, size:7.38},  // 投保書 p8 代他人行事 是
 ];
 const GENERALI_FNA_MARITAL_CHECKS = {
   '單身': {page:0, x:377.93, y:354.51, size:10.66},
