@@ -432,7 +432,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.10.0</p>
+    <p>版本 v1.10.1</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -964,9 +964,7 @@ const GENERALI_FIELD_MAP = [
   {page:13, x:300.0, bottom:529.4, field:'dobYear', size:12},
   {page:13, x:248.4, bottom:563.4, text:'Taiwan', size:12},
   {page:13, x:189.0, bottom:595.9, field:'idNumber', size:12},
-  {page:13, x:370.7, bottom:626.3, text:'N/A', size:10, color:GENERALI_BLACK},
   {page:13, x:189.0, bottom:658.2, text:'Taiwan', size:12},
-  {page:13, x:368.6, bottom:653.6, text:'HKSAR', size:10, color:GENERALI_BLACK},
   {page:13, x:173.0, bottom:771.6, field:'companyName', size:12, maxWidth:185},
   {page:13, x:174.0, bottom:797.4, field:'industry', size:12, maxWidth:185},
 
@@ -997,40 +995,22 @@ const GENERALI_FIELD_MAP = [
   // ===== p15 投保書第3頁 基本計劃 =====
   {page:15, x:54.9,  bottom:83.7,  field:'productName', size:9, maxWidth:128},
 
-  // ===== p16 投保書第4頁 受益人：同信託核實表格 =====
-  {page:16, x:209.5, bottom:266.1, text:'The beneficiary(ies) designation is the same as the Trust beneficiary(ies)', size:9.5, color:GENERALI_BLACK, maxWidth:345},
-  {page:16, x:209.5, bottom:278.5, text:'listed on the Trust Verification Form.', size:9.5, color:GENERALI_BLACK},
-
-  // ===== p19 投保書第7頁 補充資料 =====
-  {page:19, x:40.5,  bottom:515.8, text:'OTHER', size:10, color:GENERALI_BLACK},
-  {page:19, x:98.2,  bottom:515.8, text:'I/WE, THE PROPOSED POLICY OWNER, AGREED AND UNDERSTOOD THAT THIS', size:9.5, color:GENERALI_BLACK, maxWidth:440},
-  {page:19, x:98.2,  bottom:530.7, text:'LIFE POLICY IS HELD ON TRUST FOR THE TRUST BENEFICIARIES AS LISTED ON', size:9.5, color:GENERALI_BLACK, maxWidth:440},
-  {page:19, x:98.2,  bottom:545.2, text:'THE TRUST VERIFICATION FORM.', size:9.5, color:GENERALI_BLACK},
-
-  // ===== p20 投保書第8頁 特別指示 / PEP / 中介人 =====
-  {page:20, x:100.3, bottom:68.4,  text:'CLIENTS LIKE LIONACHIEVER ELITE WITH HIGH INVESTMENT RETURN FOR THEIR LEGACY PLANNING FOR NEXT GENERATION,AND NO SIMILAR PRODUCT IN', size:5.5, maxWidth:450},
-  {page:20, x:100.3, bottom:75.6,  text:'THEIR OWN COUNTRY.', size:5.5},
-  {page:20, x:144.6, bottom:300.9, field:'englishName', size:12},
-  {page:20, x:356.4, bottom:300.9, field:'idNumber', size:12},
+  // ===== p20 投保書第8頁 中介人 =====
   {page:20, x:59.0,  bottom:782.3, text:'Ngan Kin Fung', size:11, color:GENERALI_BLACK},
   {page:20, x:327.6, bottom:782.3, text:'IA7403', size:11, color:GENERALI_BLACK},
-
-  // ===== p24 投保書第12頁 自動交換資料 =====
-  {page:24, x:57.0,  bottom:511.1, text:'Refer to "Entity Tax Residency Self-Certification Form"', size:9.5, color:GENERALI_BLACK, maxWidth:222},
 
   // ===== p26 投保書第14頁 見證人 =====
   {page:26, x:105.9, bottom:781.2, text:'Ngan Kin Fung', size:11, color:GENERALI_BLACK},
 
   // ===== p27 保險中介人報告 =====
-  {page:27, x:312.3, bottom:60.3,  text:'ESTATE PLANNING', size:8.5, color:GENERALI_BLACK},
-  {page:27, x:312.3, bottom:122.5, text:'客戶所居住的國家/地區沒有類似產品', size:8.5, color:GENERALI_BLACK},
   {page:27, x:52.3,  bottom:632.0, text:'Tripod Fortune Wealth Management Limited', size:11, color:GENERALI_BLACK},
   {page:27, x:316.8, bottom:633.0, text:'Ngan Kin Fung', size:11, color:GENERALI_BLACK},
   {page:27, x:44.6,  bottom:707.7, text:'IA7403', size:11, color:GENERALI_BLACK},
   {page:27, x:312.1, bottom:706.7, text:'97581998', size:11, color:GENERALI_BLACK},
 ];
 
-// 預設勾選（範本中每位客戶都相同的答案），座標為空白範本的方框位置
+// 預設勾選（範本中每位客戶都相同的答案，只保留 FNA 部分；投保書與中介人報告的預設答案依使用者指示不畫），
+// 座標為空白範本的方框位置
 const GENERALI_PRESET_TICKS = [
   {page:0, x:50.64, y:423.28, size:11.18},  // FNA p1 7.退休年齡 65歲
   {page:0, x:336.65, y:481.28, size:11.45},  // FNA p1 8.現有保單 否
@@ -1057,22 +1037,6 @@ const GENERALI_PRESET_TICKS = [
   {page:5, x:236.35, y:539.72, size:13.15},  // FNA p6 第2列 欄2-A
   {page:5, x:437.07, y:540.86, size:10.69},  // FNA p6 第2列 欄3-G
   {page:6, x:72.82, y:121.13, size:10.66},  // FNA p7 第五部分(A) 沒有偏差
-  {page:13, x:37.47, y:173.56, size:8.64},  // 投保書 p1 非驗身
-  {page:13, x:368.31, y:543.9, size:7.38},  // 投保書 p1 保單持有人出生國 香港
-  {page:14, x:221.32, y:118.49, size:8.05},  // 投保書 p2 牽涉體力勞動 否
-  {page:14, x:54.63, y:781.04, size:6.59},  // 投保書 p2 通訊地址 HK
-  {page:14, x:249.81, y:725.03, size:7.38},  // 投保書 p2 授權經紀人代收電子保單
-  {page:15, x:245.17, y:79.69, size:7.4},  // 投保書 p3 美元
-  {page:15, x:163.01, y:360.27, size:7.38},  // 投保書 p3 年繳
-  {page:15, x:162.46, y:516.34, size:7.85},  // 投保書 p3 首期繳費 其他
-  {page:16, x:48.59, y:266.74, size:7.49},  // 投保書 p4 主要受益人
-  {page:20, x:42.05, y:71.08, size:6.59},  // 投保書 p8 特別指示 其他
-  {page:20, x:55.75, y:132.39, size:7.38},  // 投保書 p8 PEP 否
-  {page:20, x:108.64, y:261.23, size:7.38},  // 投保書 p8 代他人行事 是
-  {page:20, x:413.4, y:512.07, size:7.31},  // 投保書 p8 轉保 否
-  {page:27, x:312.36, y:243.86, size:7.38},  // 中介人報告 e 否
-  {page:27, x:312.36, y:398.3, size:7.38},  // 中介人報告 g 以上所有時段
-  {page:27, x:312.59, y:419.88, size:7.38},  // 中介人報告 h 否
 ];
 const GENERALI_FNA_MARITAL_CHECKS = {
   '單身': {page:0, x:377.93, y:354.51, size:10.66},
