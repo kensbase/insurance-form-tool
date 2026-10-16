@@ -106,6 +106,13 @@ padding-right:8px;
     border-radius:10px; cursor:pointer;
   }
   .btn:disabled{ opacity:.6; }
+  /* 投保商品（周大福／忠意投保書）下拉選單，放在輸出選項最上面 */
+  .insurer-select{
+    display:block; width:100%; max-width:640px; margin:0 auto 8px;
+    padding:12px 11px; font-size:15px; font-family:inherit;
+    border:1px solid #d6d5d1; border-radius:10px; background:#fff; color:var(--ink);
+  }
+  .insurer-select:focus{ outline:none; border-color:var(--accent); }
   .btn.secondary{
     background:transparent; color:var(--accent);
     border:1px solid var(--accent); margin-top:8px;
@@ -432,7 +439,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.10.2</p>
+    <p>版本 v1.11.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -442,9 +449,14 @@ padding-right:8px;
 <div class="footer-bar" id="footerBar">
   <button class="btn footer-toggle" id="footerToggleBtn">展開輸出選項 <span class="chevron">▲</span></button>
   <div class="footer-bar-content" id="footerBarContent">
+    <select class="insurer-select" id="insurerSelect" aria-label="選擇投保商品">
+      <option value="">選擇投保商品</option>
+      <option value="ctf">周大福投保書</option>
+      <option value="generali">忠意投保書</option>
+    </select>
     <div class="two-col">
-      <button class="btn" id="ctfPreviewBtn">預覽周大福投保書</button>
-      <button class="btn" id="ctfGenerateBtn">產生周大福投保書 PDF</button>
+      <button class="btn" id="insurerPreviewBtn">預覽投保書</button>
+      <button class="btn" id="insurerGenerateBtn">產生投保書 PDF</button>
     </div>
     <div class="two-col">
       <button class="btn" id="suppPreviewBtn">預覽周大福補充說明</button>
@@ -453,10 +465,6 @@ padding-right:8px;
     <div class="two-col">
       <button class="btn" id="dingxinPreviewBtn">預覽鼎欣服務合約及財務分析表</button>
       <button class="btn" id="dingxinGenerateBtn">產生鼎欣服務合約及財務分析表 PDF</button>
-    </div>
-    <div class="two-col">
-      <button class="btn" id="generaliPreviewBtn">預覽忠意投保書</button>
-      <button class="btn" id="generaliGenerateBtn">產生忠意投保書 PDF</button>
     </div>
     <div class="two-col">
       <button class="btn" id="trustPreviewBtn">預覽信託表格</button>
@@ -1517,15 +1525,6 @@ document.getElementById('trustPreviewBtn').addEventListener('click', () => previ
   btnId: 'trustPreviewBtn', pdfBase64: PDF_BASE64, fieldMap: FIELD_MAP, title: '信託投保表格預覽',
   checkboxes: trustCheckboxOps
 }));
-document.getElementById('ctfGenerateBtn').addEventListener('click', () => generateDocument({
-  btnId: 'ctfGenerateBtn', pdfBase64: CTF_PDF_BASE64, fieldMap: CTF_FIELD_MAP,
-  pageW: CTF_PAGE_W, pageH: CTF_PAGE_H, filenamePrefix: '周大福投保書', defaultName: '周大福投保書',
-  checkboxes: ctfCheckboxOps
-}));
-document.getElementById('ctfPreviewBtn').addEventListener('click', () => previewDocument({
-  btnId: 'ctfPreviewBtn', pdfBase64: CTF_PDF_BASE64, fieldMap: CTF_FIELD_MAP, title: '周大福投保書預覽',
-  checkboxes: ctfCheckboxOps
-}));
 document.getElementById('suppGenerateBtn').addEventListener('click', () => generateDocument({
   btnId: 'suppGenerateBtn', pdfBase64: SUPP_PDF_BASE64, fieldMap: SUPP_FIELD_MAP,
   filenamePrefix: '周大福補充說明', defaultName: '周大福補充說明'
@@ -1533,15 +1532,32 @@ document.getElementById('suppGenerateBtn').addEventListener('click', () => gener
 document.getElementById('suppPreviewBtn').addEventListener('click', () => previewDocument({
   btnId: 'suppPreviewBtn', pdfBase64: SUPP_PDF_BASE64, fieldMap: SUPP_FIELD_MAP, title: '周大福補充說明預覽'
 }));
-document.getElementById('generaliGenerateBtn').addEventListener('click', () => generateDocument({
-  btnId: 'generaliGenerateBtn', pdfBase64: GENERALI_PDF_BASE64, fieldMap: GENERALI_FIELD_MAP,
-  filenamePrefix: '忠意投保書', defaultName: '忠意投保書',
-  checkboxes: generaliCheckboxOps
-}));
-document.getElementById('generaliPreviewBtn').addEventListener('click', () => previewDocument({
-  btnId: 'generaliPreviewBtn', pdfBase64: GENERALI_PDF_BASE64, fieldMap: GENERALI_FIELD_MAP, title: '忠意投保書預覽',
-  checkboxes: generaliCheckboxOps
-}));
+// 投保書（周大福／忠意）合併成下拉選單，一次只產生選取的那一份
+const INSURER_DOCS = {
+  ctf: {
+    pdfBase64: CTF_PDF_BASE64, fieldMap: CTF_FIELD_MAP, pageW: CTF_PAGE_W, pageH: CTF_PAGE_H,
+    filenamePrefix: '周大福投保書', defaultName: '周大福投保書', title: '周大福投保書預覽',
+    checkboxes: ctfCheckboxOps,
+  },
+  generali: {
+    pdfBase64: GENERALI_PDF_BASE64, fieldMap: GENERALI_FIELD_MAP,
+    filenamePrefix: '忠意投保書', defaultName: '忠意投保書', title: '忠意投保書預覽',
+    checkboxes: generaliCheckboxOps,
+  },
+};
+function selectedInsurerDoc(){
+  return INSURER_DOCS[document.getElementById('insurerSelect').value] || null;
+}
+document.getElementById('insurerGenerateBtn').addEventListener('click', () => {
+  const doc = selectedInsurerDoc();
+  if(!doc){ setStatus('請先選擇投保商品', 'err'); return; }
+  generateDocument({ ...doc, btnId: 'insurerGenerateBtn' });
+});
+document.getElementById('insurerPreviewBtn').addEventListener('click', () => {
+  const doc = selectedInsurerDoc();
+  if(!doc){ setStatus('請先選擇投保商品', 'err'); return; }
+  previewDocument({ ...doc, btnId: 'insurerPreviewBtn' });
+});
 document.getElementById('dingxinGenerateBtn').addEventListener('click', () => generateDocument({
   btnId: 'dingxinGenerateBtn', pdfBase64: DINGXIN_PDF_BASE64, fieldMap: DINGXIN_FIELD_MAP,
   filenamePrefix: '鼎欣服務合約及財務分析表', defaultName: '鼎欣服務合約及財務分析表',
@@ -1720,11 +1736,9 @@ async function generateAllDocuments(){
       pageW: PAGE_W, pageH: PAGE_H, filenamePrefix: '信託投保表格', defaultName: '信託投保表格',
       checkboxes: trustCheckboxOps
     });
-    await generateDocument({
-      btnId: 'ctfGenerateBtn', pdfBase64: CTF_PDF_BASE64, fieldMap: CTF_FIELD_MAP,
-      pageW: CTF_PAGE_W, pageH: CTF_PAGE_H, filenamePrefix: '周大福投保書', defaultName: '周大福投保書',
-      checkboxes: ctfCheckboxOps
-    });
+    // 投保書只產生下拉選單選取的那一份（未選擇則略過）
+    const insurerDoc = selectedInsurerDoc();
+    if(insurerDoc) await generateDocument({ ...insurerDoc, btnId: 'insurerGenerateBtn' });
     await generateDocument({
       btnId: 'suppGenerateBtn', pdfBase64: SUPP_PDF_BASE64, fieldMap: SUPP_FIELD_MAP,
       filenamePrefix: '周大福補充說明', defaultName: '周大福補充說明'
@@ -1733,11 +1747,6 @@ async function generateAllDocuments(){
       btnId: 'dingxinGenerateBtn', pdfBase64: DINGXIN_PDF_BASE64, fieldMap: DINGXIN_FIELD_MAP,
       filenamePrefix: '鼎欣服務合約及財務分析表', defaultName: '鼎欣服務合約及財務分析表',
       checkboxes: dingxinCheckboxOps
-    });
-    await generateDocument({
-      btnId: 'generaliGenerateBtn', pdfBase64: GENERALI_PDF_BASE64, fieldMap: GENERALI_FIELD_MAP,
-      filenamePrefix: '忠意投保書', defaultName: '忠意投保書',
-      checkboxes: generaliCheckboxOps
     });
   } finally {
     btn.disabled = false;
