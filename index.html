@@ -451,7 +451,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.13.0</p>
+    <p>版本 v1.14.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -1306,8 +1306,16 @@ function syncInsurerFromProduct(){
     insurer = opt ? (opt.dataset.insurer || '') : '';
   }
   if(insurer) document.getElementById('insurerSelect').value = insurer;
+  syncSuppVisibility();
 }
 document.getElementById('productName').addEventListener('change', syncInsurerFromProduct);
+// 周大福補充說明只在投保書選「周大福」時顯示
+function syncSuppVisibility(){
+  const isCtf = document.getElementById('insurerSelect').value === 'ctf';
+  document.getElementById('suppPreviewBtn').parentElement.style.display = isCtf ? '' : 'none';
+}
+document.getElementById('insurerSelect').addEventListener('change', syncSuppVisibility);
+syncSuppVisibility();
 document.getElementById('productNameCustom').addEventListener('input', syncInsurerFromProduct);
 
 // Cache the decoded font bytes (base64 -> Uint8Array) so repeated fills don't
@@ -1345,7 +1353,33 @@ async function fillPdfFor(pdfBase64, fieldMap, values, onProgress, checkboxOps){
   const font = await pdfDoc.embedFont(getFontBytes(), { subset: false });
   // Helvetica is only embedded for maps that mimic the template's own Arial labels (latin:true).
   const latinFont = fieldMap.some(e => e.latin) ? await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica) : null;
-  const pages = pdfDoc.getPages();
+  drawOnPages(pdfDoc.getPages(), font, latinFont, fieldMap, values, onProgress, checkboxOps);
+  return await pdfDoc.save();
+}
+
+// Combines several documents into ONE PDF (used by「下載全部 PDF」). The CJK font is
+// embedded only once for the whole merged file instead of once per document.
+// docs: [{pdfBase64, fieldMap, checkboxes}]
+async function fillMergedPdf(docs, values, onProgress){
+  const merged = await PDFLib.PDFDocument.create();
+  merged.registerFontkit(fontkit);
+  const font = await merged.embedFont(getFontBytes(), { subset: false });
+  const latinFont = docs.some(d => d.fieldMap.some(e => e.latin)) ? await merged.embedFont(PDFLib.StandardFonts.Helvetica) : null;
+  for(let k = 0; k < docs.length; k++){
+    const d = docs[k];
+    const src = await PDFLib.PDFDocument.load(b64toUint8(d.pdfBase64));
+    const copied = await merged.copyPages(src, src.getPageIndices());
+    copied.forEach(pg => merged.addPage(pg));
+    const checkboxOps = d.checkboxes ? d.checkboxes(values) : null;
+    drawOnPages(copied, font, latinFont, d.fieldMap, values,
+      onProgress ? (i, n) => onProgress(k + i / n, docs.length) : null, checkboxOps);
+  }
+  return await merged.save();
+}
+
+// Draws one document's field values and checkbox marks onto its pages
+// (pages[i] = template page i, whether in its own PDF or inside a merged one).
+function drawOnPages(pages, font, latinFont, fieldMap, values, onProgress, checkboxOps){
   const numPages = pages.length;
 
   const byPage = new Map();
@@ -1447,8 +1481,6 @@ async function fillPdfFor(pdfBase64, fieldMap, values, onProgress, checkboxOps){
       }
     }
   }
-
-  return await pdfDoc.save();
 }
 
 // Renders a filled PDF's pages to canvases (via pdf.js) purely for on-screen
@@ -1479,6 +1511,18 @@ async function renderPdfToCanvases(pdfBytes){
   return canvases;
 }
 
+function downloadPdfBytes(pdfBytes, filename){
+  const blob = new Blob([pdfBytes], {type: 'application/pdf'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 async function generateDocument(opts){
   // opts: {btnId, pdfBase64, fieldMap, filenamePrefix, defaultName}
   const btn = document.getElementById(opts.btnId);
@@ -1497,15 +1541,7 @@ async function generateDocument(opts){
     setProgress(95);
     setStatus('產生完成，開始下載...', 'ok');
     const nameGuess = (values.chineseName || values.englishName || opts.defaultName || '文件').replace(/[^\w\u4e00-\u9fa5]/g,'');
-    const blob = new Blob([pdfBytes], {type: 'application/pdf'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${opts.filenamePrefix}_${nameGuess || '未命名'}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    downloadPdfBytes(pdfBytes, `${opts.filenamePrefix}_${nameGuess || '未命名'}.pdf`);
     setProgress(100);
     setTimeout(()=>setProgress(null), 800);
   }catch(err){
@@ -1799,27 +1835,37 @@ function importCsvText(text){
 }
 
 async function generateAllDocuments(){
+  // 合併成單一 PDF：信託投保表格 → 投保書（依下拉選單）→ 周大福補充說明（僅周大福）→ 鼎欣
+  const insurer = document.getElementById('insurerSelect').value;
+  const insurerDoc = selectedInsurerDoc();
+  if(!insurerDoc){ setStatus('請先選擇投保商品', 'err'); return; }
+  const docs = [
+    { pdfBase64: PDF_BASE64, fieldMap: FIELD_MAP, checkboxes: trustCheckboxOps },
+    insurerDoc,
+    ...(insurer === 'ctf' ? [{ pdfBase64: SUPP_PDF_BASE64, fieldMap: SUPP_FIELD_MAP }] : []),
+    { pdfBase64: DINGXIN_PDF_BASE64, fieldMap: DINGXIN_FIELD_MAP, checkboxes: dingxinCheckboxOps },
+  ];
   const btn = document.getElementById('downloadAllBtn');
   btn.disabled = true;
+  setStatus('合併全部文件中...');
+  setProgress(2);
   try{
-    await generateDocument({
-      btnId: 'trustGenerateBtn', pdfBase64: PDF_BASE64, fieldMap: FIELD_MAP,
-      pageW: PAGE_W, pageH: PAGE_H, filenamePrefix: '信託投保表格', defaultName: '信託投保表格',
-      checkboxes: trustCheckboxOps
+    const values = getValues();
+    const pdfBytes = await fillMergedPdf(docs, values, (done, total) => {
+      setProgress(5 + Math.round((done/total)*85));
     });
-    // 投保書只產生下拉選單選取的那一份（未選擇則略過）
-    const insurerDoc = selectedInsurerDoc();
-    if(insurerDoc) await generateDocument({ ...insurerDoc, btnId: 'insurerGenerateBtn' });
-    await generateDocument({
-      btnId: 'suppGenerateBtn', pdfBase64: SUPP_PDF_BASE64, fieldMap: SUPP_FIELD_MAP,
-      filenamePrefix: '周大福補充說明', defaultName: '周大福補充說明'
-    });
-    await generateDocument({
-      btnId: 'dingxinGenerateBtn', pdfBase64: DINGXIN_PDF_BASE64, fieldMap: DINGXIN_FIELD_MAP,
-      filenamePrefix: '鼎欣服務合約及財務分析表', defaultName: '鼎欣服務合約及財務分析表',
-      checkboxes: dingxinCheckboxOps
-    });
-  } finally {
+    setProgress(95);
+    setStatus('產生完成，開始下載...', 'ok');
+    const nameGuess = (values.chineseName || values.englishName || '文件').replace(/[^\w\u4e00-\u9fa5]/g,'');
+    const prefix = insurer === 'ctf' ? '周大福' : '忠意';
+    downloadPdfBytes(pdfBytes, `全部文件_${prefix}_${nameGuess || '未命名'}.pdf`);
+    setProgress(100);
+    setTimeout(()=>setProgress(null), 800);
+  }catch(err){
+    console.error(err);
+    setStatus('發生錯誤：' + err.message, 'err');
+    setProgress(null);
+  }finally{
     btn.disabled = false;
   }
 }
