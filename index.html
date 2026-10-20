@@ -445,7 +445,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.12.2</p>
+    <p>版本 v1.12.3</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -824,6 +824,10 @@ const SUPP_FIELD_MAP = [
   {page:2, x:335.45, bottom:410.96, field:'beneficiaryDob'},
   {page:2, x:253.38, bottom:651.37, field:'beneficiaryPassport', size:8.5},
   {page:2, x:352.39, bottom:651.37, field:'beneficiaryAddress'},
+  // 沒有第一受益人時蓋掉第3列範本預印的藍字（不壓到上下表格線 395.16/413.76、636.24/654.84）
+  {page:2, x:0, bottom:0, field:'beneficiary1RowBlank', wipe:{x0:464.0, y0:397.5, x1:504.0, y1:412.5}},
+  {page:2, x:0, bottom:0, field:'beneficiary1RowBlank', wipe:{x0:129.5, y0:638.5, x1:220.5, y1:653.5}},
+  {page:2, x:0, bottom:0, field:'beneficiary1RowBlank', wipe:{x0:304.5, y0:641.0, x1:351.0, y1:650.5}},
   // 第4頁：實益擁有人表格 - 第4列（第二受益人，表格列距 18.72pt）
   {page:2, x:114.58, bottom:429.22, field:'beneficiary2Info'},
   {page:2, x:229.62, bottom:429.68, field:'beneficiary2ChineseName'},
@@ -1237,9 +1241,16 @@ function getValues(){
   vals.beneficiaryDob = formatDob(vals.beneficiaryDob);
   // Beneficiary address defaults to the applicant's own address unless the
   // "different from applicant" checkbox is ticked and a separate address is given.
+  // Like the second beneficiary, when none of the first beneficiary's own fields
+  // is filled the whole row (address included) is left blank.
+  const hasBeneficiary1 = !!(vals.beneficiaryInfo || vals.beneficiaryChineseName || vals.beneficiaryDob || vals.beneficiaryPassport);
   const addressDiffers = document.getElementById('beneficiaryAddressDiffer').checked;
-  vals.beneficiaryAddressIfDiffer = addressDiffers ? vals.beneficiaryAddress : '';
-  vals.beneficiaryAddress = (addressDiffers && vals.beneficiaryAddress) ? vals.beneficiaryAddress : vals.address;
+  vals.beneficiaryAddressIfDiffer = (hasBeneficiary1 && addressDiffers) ? vals.beneficiaryAddress : '';
+  vals.beneficiaryAddress = !hasBeneficiary1 ? ''
+    : (addressDiffers && vals.beneficiaryAddress) ? vals.beneficiaryAddress : vals.address;
+  // 補充說明第3列範本預印了藍字 Taiwan / Taiwan Passport / Trust Beneficiary，
+  // 沒有第一受益人時用一個空白值觸發蓋白，讓整列留空
+  vals.beneficiary1RowBlank = hasBeneficiary1 ? '' : ' ';
   // Second beneficiary is optional: only when any of its own fields is filled
   // do we default its address and add the fixed row labels on the supplement form.
   vals.beneficiary2Dob = formatDob(vals.beneficiary2Dob);
