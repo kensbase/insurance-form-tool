@@ -451,7 +451,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.14.1</p>
+    <p>版本 v1.14.2</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -1511,6 +1511,12 @@ async function renderPdfToCanvases(pdfBytes){
   return canvases;
 }
 
+// PDF 檔名後綴「_投保商品名稱」：去掉空白及檔名不允許的字元，未選擇商品時不加
+function productFileSuffix(values){
+  const name = (values.productName || '').replace(/[\\/:*?"<>|\s]+/g, '');
+  return name ? `_${name}` : '';
+}
+
 function downloadPdfBytes(pdfBytes, filename){
   const blob = new Blob([pdfBytes], {type: 'application/pdf'});
   const url = URL.createObjectURL(blob);
@@ -1541,7 +1547,7 @@ async function generateDocument(opts){
     setProgress(95);
     setStatus('產生完成，開始下載...', 'ok');
     const nameGuess = (values.chineseName || values.englishName || opts.defaultName || '文件').replace(/[^\w\u4e00-\u9fa5]/g,'');
-    downloadPdfBytes(pdfBytes, `${opts.filenamePrefix}_${nameGuess || '未命名'}.pdf`);
+    downloadPdfBytes(pdfBytes, `${opts.filenamePrefix}_${nameGuess || '未命名'}${productFileSuffix(values)}.pdf`);
     setProgress(100);
     setTimeout(()=>setProgress(null), 800);
   }catch(err){
@@ -1858,7 +1864,7 @@ async function generateAllDocuments(){
     setStatus('產生完成，開始下載...', 'ok');
     const nameGuess = (values.chineseName || values.englishName || '文件').replace(/[^\w\u4e00-\u9fa5]/g,'');
     const prefix = insurer === 'ctf' ? '周大福' : '忠意';
-    downloadPdfBytes(pdfBytes, `全部文件_${prefix}_${nameGuess || '未命名'}.pdf`);
+    downloadPdfBytes(pdfBytes, `全部文件_${prefix}_${nameGuess || '未命名'}${productFileSuffix(values)}.pdf`);
     setProgress(100);
     setTimeout(()=>setProgress(null), 800);
   }catch(err){
