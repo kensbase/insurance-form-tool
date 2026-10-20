@@ -445,7 +445,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.12.3</p>
+    <p>版本 v1.12.4</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -848,6 +848,10 @@ const SUPP_FIELD_MAP = [
   {page:3, x:332.69, bottom:160.64, field:'beneficiaryAddress'},
   {page:3, x:111.49, bottom:178.54, field:'beneficiary2Address'},
   {page:3, x:332.69, bottom:179.36, field:'beneficiary2Address'},
+
+  // 第12頁：其他 Miscellaneous 簽署區 - 準受保人姓名（適用於18歲或以上），
+  // 底線（底線字元）x 59.0-193.5，置中
+  {page:11, x:126.2, bottom:597.5, field:'chineseName', maxWidth:130, align:'center'},
 
   // 第15頁：BOSS電子服務授權書 - Life Insured 資料
   {page:14, x:173.47, bottom:468.94, field:'chineseName'},
