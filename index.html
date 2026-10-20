@@ -354,9 +354,15 @@ padding-right:8px;
       <select id="productName">
         <option value="">請選擇投保商品</option>
         <option value="周大福 飛揚88儲蓄保險計劃" data-insurer="ctf">周大福 飛揚88儲蓄保險計劃</option>
+        <option value="周大福 榮耀世代儲蓄保險計劃" data-insurer="ctf">周大福 榮耀世代儲蓄保險計劃</option>
         <option value="周大福 匠心．飛越儲蓄保險計劃" data-insurer="ctf">周大福 匠心．飛越儲蓄保險計劃</option>
         <option value="忠意 啟航創富(卓越版)保險計劃" data-insurer="generali">忠意 啟航創富(卓越版)保險計劃</option>
+        <option value="__custom__">其他（自行輸入）</option>
       </select>
+    </div>
+    <div class="field" id="productNameCustomField" style="display:none;">
+      <label>自行輸入投保商品名稱</label>
+      <input type="text" id="productNameCustom" placeholder="例：周大福 XXX儲蓄保險計劃（開頭寫周大福／忠意可自動選擇投保書）">
     </div>
   </div>
 
@@ -445,7 +451,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.12.5</p>
+    <p>版本 v1.13.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -1238,6 +1244,8 @@ function getValues(){
   vals.chineseName = [vals.chineseSurname, vals.chineseGivenName].filter(Boolean).join('');
   vals.englishName = [vals.englishSurname, vals.englishGivenName].filter(Boolean).join(' ');
   vals.ctfFullName = [vals.chineseName, vals.englishName].filter(Boolean).join(' / ');
+  // 下拉選單選「其他（自行輸入）」時改用自行輸入的商品名稱
+  if(vals.productName === '__custom__') vals.productName = document.getElementById('productNameCustom').value.trim();
   // 投保商品名稱（下拉選單）去掉開頭的公司名稱，給忠意自家表格使用（例：「啟航創富(卓越版)保險計劃」）
   vals.productNameShort = vals.productName.replace(/^(周大福|忠意)\s*/, '');
   // Phone split into (country) area code / number for forms with separate boxes (Generali)
@@ -1284,12 +1292,23 @@ document.getElementById('beneficiary2AddressDiffer').addEventListener('change', 
 syncBeneficiaryAddressField();
 
 // 依投保商品自動選擇輸出選項中的投保書（周大福／忠意）
+// 自行輸入的商品名稱則依開頭的公司名稱（周大福／忠意）判斷
 function syncInsurerFromProduct(){
-  const opt = document.getElementById('productName').selectedOptions[0];
-  const insurer = opt ? (opt.dataset.insurer || '') : '';
+  const sel = document.getElementById('productName');
+  const isCustom = sel.value === '__custom__';
+  document.getElementById('productNameCustomField').style.display = isCustom ? '' : 'none';
+  let insurer = '';
+  if(isCustom){
+    const text = document.getElementById('productNameCustom').value.trim();
+    insurer = /^周大福/.test(text) ? 'ctf' : /^忠意/.test(text) ? 'generali' : '';
+  } else {
+    const opt = sel.selectedOptions[0];
+    insurer = opt ? (opt.dataset.insurer || '') : '';
+  }
   if(insurer) document.getElementById('insurerSelect').value = insurer;
 }
 document.getElementById('productName').addEventListener('change', syncInsurerFromProduct);
+document.getElementById('productNameCustom').addEventListener('input', syncInsurerFromProduct);
 
 // Cache the decoded font bytes (base64 -> Uint8Array) so repeated fills don't
 // re-decode the ~3.3MB base64 string every time.
@@ -1622,6 +1641,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     else { el.value = ''; }
   });
   syncBeneficiaryAddressField();
+  syncInsurerFromProduct();
   setStatus('已清空');
 });
 
@@ -1755,7 +1775,13 @@ function importCsvText(text){
     if(!id) return;
     const el = document.getElementById(id);
     if(!el) return;
-    el.value = row[1];
+    if(id === 'productName' && row[1] && ![...el.options].some(o => o.value === row[1])){
+      // 不在下拉選單中的商品名稱 → 選「其他（自行輸入）」並填入自行輸入欄
+      el.value = '__custom__';
+      document.getElementById('productNameCustom').value = row[1];
+    } else {
+      el.value = row[1];
+    }
     applied++;
   });
   if(applied === 0) throw new Error('找不到可匯入的欄位，請確認是用本工具匯出的 CSV');
