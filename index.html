@@ -445,7 +445,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.12.4</p>
+    <p>版本 v1.12.5</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -531,7 +531,8 @@ const FIELD_MAP = [
 
   {page:2, x:151.7, bottom:641.8, field:'chineseName',    wx0:145, wx1:400, wtop:628, wbottom:644},
 
-  {page:3, x:77.4,  bottom:210.3, field:'englishName',    wx0:70,  wx1:314, wtop:196, wbottom:212},
+  // GRANTOR 下方 (Name)：中文姓名置中於底線 x 75.1-314.1
+  {page:3, x:194.6, bottom:210.3, field:'chineseName', align:'center', maxWidth:235, wx0:70,  wx1:314, wtop:196, wbottom:212},
   {page:3, x:77.4,  bottom:238.8, field:'address',        wx0:70,  wx1:410, wtop:226, wbottom:246},
   {page:3, x:238.0, bottom:357.1, field:'englishName',    wx0:230, wx1:377, wtop:343, wbottom:359},
 
@@ -549,6 +550,8 @@ const FIELD_MAP = [
   {page:7, x:163.9, bottom:602.4, field:'chineseName',    wx0:159, wx1:283, wtop:588, wbottom:604},
 
   {page:8, x:234.0, bottom:158.0, field:'englishName'},
+  // Name of Insured 受保人姓名：中文姓名置中於底線 x 229.0-405.3
+  {page:8, x:317.2, bottom:193.0, field:'chineseName', align:'center', maxWidth:172},
   {page:8, x:346.0, bottom:242.0, field:'idNumber'},
   {page:8, x:153.0, bottom:322.0, field:'address'},
   // 第9頁 Name of proposed insurance policy 保險產品名稱：範本內建藍字
