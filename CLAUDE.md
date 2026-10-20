@@ -108,6 +108,6 @@ for block in d["blocks"]:
 
 ## 其他慣例
 
-- 使用者給的新資料/需求如果涉及要「新增一份文件類型」，遵循既有模式：新增一個 `XXX_PDF_BASE64` + `XXX_FIELD_MAP`，在表單區塊加對應的欄位/按鈕，`generateAllDocuments()`（下載全部 PDF）裡也要記得補上新文件的 `checkboxes:` 選項（之前漏加過，是個真實踩過的坑）。下載全部會用 `fillMergedPdf()` 合併成單一 PDF（字型只嵌入一次），順序：信託投保表格 → 投保書（依「選擇投保商品」）→ 周大福補充說明（僅周大福）→ 鼎欣。
+- 使用者給的新資料/需求如果涉及要「新增一份文件類型」，遵循既有模式：新增一個 `XXX_PDF_BASE64` + `XXX_FIELD_MAP`，在表單區塊加對應的欄位/按鈕，`generateAllDocuments()`（下載全部 PDF）裡也要記得補上新文件的 `checkboxes:` 選項（之前漏加過，是個真實踩過的坑）。下載全部會用 `fillMergedPdf()` 合併成單一 PDF（字型只嵌入一次），順序：投保書（依「選擇投保商品」）→ 周大福補充說明（僅周大福）→ 鼎欣 → 信託投保表格。
 - CSV 匯入/匯出功能（`CSV_LABEL_TO_ID`、`exportCsv()`）新增欄位時要同步更新。
 - 響應式版面：手機直向維持原本單欄設計；`@media (min-width:560px) and (orientation:landscape)` 起才套用橫向/桌面版面（兩層：560px 起側邊欄化、900px 起表單雙欄化）。用 `orientation:landscape` 而非單純寬度門檻，是因為 iPhone 橫向寬度依機型只有568~932px，單純用 `min-width:900px` 會漏掉大多數 iPhone。

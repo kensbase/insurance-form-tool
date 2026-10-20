@@ -451,7 +451,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.14.0</p>
+    <p>版本 v1.14.1</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -1835,15 +1835,15 @@ function importCsvText(text){
 }
 
 async function generateAllDocuments(){
-  // 合併成單一 PDF：信託投保表格 → 投保書（依下拉選單）→ 周大福補充說明（僅周大福）→ 鼎欣
+  // 合併成單一 PDF：投保書（依下拉選單）→ 周大福補充說明（僅周大福）→ 鼎欣 → 信託投保表格
   const insurer = document.getElementById('insurerSelect').value;
   const insurerDoc = selectedInsurerDoc();
   if(!insurerDoc){ setStatus('請先選擇投保商品', 'err'); return; }
   const docs = [
-    { pdfBase64: PDF_BASE64, fieldMap: FIELD_MAP, checkboxes: trustCheckboxOps },
     insurerDoc,
     ...(insurer === 'ctf' ? [{ pdfBase64: SUPP_PDF_BASE64, fieldMap: SUPP_FIELD_MAP }] : []),
     { pdfBase64: DINGXIN_PDF_BASE64, fieldMap: DINGXIN_FIELD_MAP, checkboxes: dingxinCheckboxOps },
+    { pdfBase64: PDF_BASE64, fieldMap: FIELD_MAP, checkboxes: trustCheckboxOps },
   ];
   const btn = document.getElementById('downloadAllBtn');
   btn.disabled = true;
