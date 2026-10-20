@@ -350,7 +350,13 @@ padding-right:8px;
     <h2>投保商品名稱</h2>
     <div class="field">
       <label>投保商品名稱</label>
-      <input type="text" id="productName" placeholder="例：周大福匠心飛越儲蓄保險計劃">
+      <!-- data-insurer：選擇商品後自動切換輸出選項的投保書（ctf=周大福、generali=忠意） -->
+      <select id="productName">
+        <option value="">請選擇投保商品</option>
+        <option value="周大福 飛揚88儲蓄保險計劃" data-insurer="ctf">周大福 飛揚88儲蓄保險計劃</option>
+        <option value="周大福 匠心．飛躍儲蓄保險計劃" data-insurer="ctf">周大福 匠心．飛躍儲蓄保險計劃</option>
+        <option value="忠意 啟航創富(卓越版)保險計劃" data-insurer="generali">忠意 啟航創富(卓越版)保險計劃</option>
+      </select>
     </div>
   </div>
 
@@ -439,7 +445,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.11.3</p>
+    <p>版本 v1.12.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -941,7 +947,7 @@ const GENERALI_FIELD_MAP = [
 
   // ===== p5 FNA 第6頁 第四部分 產品表：第1列＝投保商品名稱，第2列固定為周大福 =====
   {page:5,  x:451.6, bottom:484.4, text:'GENERALI', size:7},
-  {page:5,  x:451.6, bottom:497.0, field:'productName', size:7, wrap:true, maxWidth:66, lineHeight:8.5},
+  {page:5,  x:451.6, bottom:497.0, field:'productNameShort', size:7, wrap:true, maxWidth:66, lineHeight:8.5},
   {page:5,  x:451.6, bottom:533.5, text:'周大福', size:7},
   {page:5,  x:451.6, bottom:549.0, text:'匠心飛越儲蓄保險計劃', size:7, maxWidth:66},
 
@@ -961,7 +967,7 @@ const GENERALI_FIELD_MAP = [
   {page:9,  x:41.0,  bottom:390.5, text:'By signing this supplementary form, this is to confirm that the information provided and declared on:', size:10, color:GENERALI_BLACK, maxWidth:510},
   {page:9,  x:41.0,  bottom:412.1, text:'1.Life Application Form, from page______ to page______ ;', size:10, color:GENERALI_BLACK},
   {page:9,  x:41.0,  bottom:433.1, size:10, color:GENERALI_BLACK, maxWidth:510,
-    parts:[{text:'2.Illustration of '}, {field:'productName', color:null}, {text:' , from page______ to page______ ;'}]},
+    parts:[{text:'2.Illustration of '}, {field:'productNameShort', color:null}, {text:' , from page______ to page______ ;'}]},
   {page:9,  x:41.0,  bottom:454.2, text:'3.Financial Needs Analysis Form, from page______ to page______ ;', size:10, color:GENERALI_BLACK},
   {page:9,  x:41.0,  bottom:513.4, text:'is verified and confirmed by Settlor:', size:10, color:GENERALI_BLACK},
   {page:9,  x:45.0,  bottom:535.0, text:'Name:', size:10, color:GENERALI_BLACK},
@@ -1011,7 +1017,7 @@ const GENERALI_FIELD_MAP = [
   {page:14, x:68.3,  bottom:756.4, text:'111 Connaught Road Central,Sheung Wan', size:10, color:GENERALI_BLACK, maxWidth:148},
 
   // ===== p15 投保書第3頁 基本計劃 =====
-  {page:15, x:54.9,  bottom:83.7,  field:'productName', size:9, maxWidth:128},
+  {page:15, x:54.9,  bottom:83.7,  field:'productNameShort', size:9, maxWidth:128},
 
   // ===== p20 投保書第8頁 代他人行事（勾「是」）的實益擁有人姓名、身分證；中介人 =====
   {page:20, x:144.6, bottom:300.9, field:'englishName', size:12},
@@ -1223,6 +1229,8 @@ function getValues(){
   vals.chineseName = [vals.chineseSurname, vals.chineseGivenName].filter(Boolean).join('');
   vals.englishName = [vals.englishSurname, vals.englishGivenName].filter(Boolean).join(' ');
   vals.ctfFullName = [vals.chineseName, vals.englishName].filter(Boolean).join(' / ');
+  // 投保商品名稱（下拉選單）去掉開頭的公司名稱，給忠意自家表格使用（例：「啟航創富(卓越版)保險計劃」）
+  vals.productNameShort = vals.productName.replace(/^(周大福|忠意)\s*/, '');
   // Phone split into (country) area code / number for forms with separate boxes (Generali)
   const tw = vals.contactNumber.match(/^\+886(\d+)$/);
   vals.phoneCountry = tw ? 'Taiwan' : '';
@@ -1258,6 +1266,14 @@ function syncBeneficiaryAddressField(){
 document.getElementById('beneficiaryAddressDiffer').addEventListener('change', syncBeneficiaryAddressField);
 document.getElementById('beneficiary2AddressDiffer').addEventListener('change', syncBeneficiaryAddressField);
 syncBeneficiaryAddressField();
+
+// 依投保商品自動選擇輸出選項中的投保書（周大福／忠意）
+function syncInsurerFromProduct(){
+  const opt = document.getElementById('productName').selectedOptions[0];
+  const insurer = opt ? (opt.dataset.insurer || '') : '';
+  if(insurer) document.getElementById('insurerSelect').value = insurer;
+}
+document.getElementById('productName').addEventListener('change', syncInsurerFromProduct);
 
 // Cache the decoded font bytes (base64 -> Uint8Array) so repeated fills don't
 // re-decode the ~3.3MB base64 string every time.
@@ -1736,6 +1752,7 @@ function importCsvText(text){
     document.getElementById(cbId).checked = !!addr && addr !== applicantAddress;
   });
   syncBeneficiaryAddressField();
+  syncInsurerFromProduct();
   return applied;
 }
 
