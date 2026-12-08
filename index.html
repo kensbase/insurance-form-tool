@@ -1889,7 +1889,7 @@ document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
 document.getElementById('importCsvBtn').addEventListener('click', () => {
   document.getElementById('importCsvInput').click();
 });
-// 匯入檔可為 CSV，或 customer.html 產生的 PDF（內附同一份 CSV，附件名稱兩邊須一致）
+// 匯入檔可為 CSV，或 customer.html 產生的 PDF（內附 CSV，附件名稱兩邊須一致）
 async function readImportFile(file){
   const bytes = new Uint8Array(await file.arrayBuffer());
   const isPdf = String.fromCharCode(...bytes.subarray(0, 5)) === '%PDF-';
@@ -1898,7 +1898,7 @@ async function readImportFile(file){
   try{
     const attachments = await (await task.promise).getAttachments();
     const csv = Object.values(attachments || {}).find(a => a.filename === 'customer-data.csv');
-    if(!csv) throw new Error('這份 PDF 沒有可匯入的資料，請用客戶資料表（v1.1.1 以上）重新下載 PDF，或改用 CSV');
+    if(!csv) throw new Error('這份 PDF 沒有可匯入的資料，請用客戶資料表（v1.1.1 以上）重新產生 PDF');
     return new TextDecoder('utf-8').decode(csv.content);
   }finally{
     task.destroy();

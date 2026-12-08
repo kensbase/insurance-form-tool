@@ -110,7 +110,6 @@
     display:grid; gap:8px; padding:12px 18px calc(10px + env(safe-area-inset-bottom));
     border-top:1px solid var(--line);
   }
-  .download-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .note{ margin:0; font-size:13px; line-height:1.55; color:var(--sub); text-align:center; }
   .note.ok{ color:#1a7a3d; }
   .note.err{ color:#b3261e; }
@@ -285,7 +284,7 @@
   </form>
 
   <div class="page-footnote">
-    <p>版本 v1.1.1</p>
+    <p>版本 v1.2.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
   </div>
@@ -304,10 +303,7 @@
   <div class="sheet-actions">
     <p class="note" id="note" role="status"></p>
     <button type="button" class="btn" id="shareBtn">分享到 LINE／Gmail</button>
-    <div class="download-row">
-      <button type="button" class="btn secondary" id="downloadBtn">下載 CSV</button>
-      <button type="button" class="btn secondary" id="pdfBtn">下載 PDF</button>
-    </div>
+    <button type="button" class="btn secondary" id="downloadBtn">下載 PDF</button>
     <button type="button" class="btn plain" id="backBtn">返回修改</button>
   </div>
 </dialog>
@@ -388,12 +384,10 @@ function fileNamePart(v){
   return (v.chineseName || v.englishName).replace(/[^\w\p{Script=Han}]/gu, '') || '未命名';
 }
 
-function buildCsvFile(v){
+function buildCsvText(v){
   const rows = [['欄位', '內容']];
   GROUPS.forEach(g => g.rows.forEach(([label, id]) => rows.push([label, v[id]])));
-  const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-  // 開頭的 BOM 讓 Excel 以 UTF-8 開啟，中文不會變亂碼
-  return new File(['﻿' + csv], `個人資料_${fileNamePart(v)}.csv`, {type: 'text/csv'});
+  return rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
 }
 
 // ===== 下載 PDF：一頁 A4 表格，文字為可搜尋的向量文字 =====
@@ -429,7 +423,7 @@ function loadScript(src){
   });
 }
 
-// PDF 程式庫與字型（約 2.6MB）按下「下載 PDF」才載入，不影響表單開啟速度
+// PDF 程式庫與字型（約 2.6MB）在開始填寫時於背景載入，不影響表單開啟速度
 let pdfAssets = null;
 function loadPdfAssets(){
   if(!pdfAssets){
@@ -563,8 +557,8 @@ async function buildPdfFile(v){
     }
     y += 12.8 * k;
   }
-  // 把同一份 CSV 附在 PDF 裡，index.html 的「匯入資料」讀這份附件，不必辨識畫面文字（附件名稱兩邊須一致）
-  await doc.attach(await buildCsvFile(v).arrayBuffer(), 'customer-data.csv', {mimeType: 'text/csv'});
+  // 把資料以 CSV 附在 PDF 裡，index.html 的「匯入資料」讀這份附件，不必辨識畫面文字（附件名稱兩邊須一致）
+  await doc.attach(new TextEncoder().encode(buildCsvText(v)), 'customer-data.csv', {mimeType: 'text/csv'});
   return new File([await doc.save()], `客戶資料表_${fileNamePart(v)}.pdf`, {type: 'application/pdf'});
 }
 
@@ -606,8 +600,8 @@ function setNote(msg, cls){
   $('note').hidden = !msg;
 }
 
-let csvFile = null;
-let sheetValues = null; // 核對畫面上的資料，PDF 用同一份
+let pdfFile = null;
+let sheetValues = null; // 核對畫面上的資料
 let dirty = false; // 有尚未匯出的輸入
 
 function canShareFile(file){
@@ -615,14 +609,31 @@ function canShareFile(file){
   catch(e){ return false; }
 }
 
+// 打開核對畫面就先產生 PDF：瀏覽器規定分享必須緊接在點擊之後，不能按了才開始產生
+async function preparePdf(v){
+  sheetValues = v;
+  pdfFile = null;
+  $('shareBtn').disabled = $('downloadBtn').disabled = true;
+  setNote('PDF 準備中…');
+  try{
+    const file = await buildPdfFile(v);
+    if(v !== sheetValues) return; // 期間已返回修改並重新開啟
+    pdfFile = file;
+    const ok = canShareFile(file);
+    $('shareBtn').disabled = !ok;
+    $('downloadBtn').disabled = false;
+    setNote(ok ? '' : '此瀏覽器無法直接分享檔案。請改用 Safari 或 Chrome 開啟本頁，或先下載再傳送。');
+  }catch(err){
+    if(v !== sheetValues) return;
+    console.error(err);
+    setNote('PDF 產生失敗。請確認網路連線，按「返回修改」後再按一次「完成」，已填的資料不會消失。', 'err');
+  }
+}
+
 $('doneBtn').addEventListener('click', () => {
   const v = getValues();
-  sheetValues = v;
-  csvFile = buildCsvFile(v);
   renderSummary(v);
-  const ok = canShareFile(csvFile);
-  $('shareBtn').disabled = !ok;
-  setNote(ok ? '' : '此瀏覽器無法直接分享檔案。請改用 Safari 或 Chrome 開啟本頁，或先下載再傳送。');
+  preparePdf(v);
   $('sheet').showModal();
 });
 
@@ -630,13 +641,13 @@ $('shareBtn').addEventListener('click', async () => {
   setNote('');
   try{
     // 只傳 files：同時帶文字時，部分 App 會只收文字而漏掉檔案
-    await navigator.share({files: [csvFile]});
+    await navigator.share({files: [pdfFile]});
     dirty = false;
     setNote('已交給所選的 App，請在該 App 確認已送出。', 'ok');
   }catch(err){
     if(err.name === 'AbortError') return; // 使用者自行取消
     console.error(err);
-    setNote('無法開啟分享選單，請改用「下載 CSV」。', 'err');
+    setNote('無法開啟分享選單，請改用「下載 PDF」。', 'err');
   }
 });
 
@@ -654,22 +665,8 @@ function downloadFile(file){
 }
 
 $('downloadBtn').addEventListener('click', () => {
-  downloadFile(csvFile);
+  downloadFile(pdfFile);
   dirty = false;
-});
-
-$('pdfBtn').addEventListener('click', async () => {
-  $('pdfBtn').disabled = true;
-  setNote('PDF 產生中，第一次需要幾秒鐘…');
-  try{
-    const v = sheetValues;
-    downloadFile(await buildPdfFile(v));
-    if(v === sheetValues) dirty = false;
-  }catch(err){
-    console.error(err);
-    setNote('PDF 產生失敗，請確認網路連線後再試一次。', 'err');
-  }
-  $('pdfBtn').disabled = false;
 });
 
 $('backBtn').addEventListener('click', () => $('sheet').close());
@@ -679,7 +676,10 @@ function syncAddressFields(){
     $(p + 'AddressField').hidden = !$(p + 'AddressDiffer').checked;
   });
 }
-$('form').addEventListener('input', () => { dirty = true; });
+$('form').addEventListener('input', () => {
+  dirty = true;
+  loadPdfAssets().catch(() => {}); // 預先載入；失敗時到核對畫面會再試
+});
 $('form').addEventListener('change', syncAddressFields);
 $('form').addEventListener('submit', e => e.preventDefault());
 
