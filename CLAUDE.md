@@ -13,6 +13,7 @@
 - `index.html`（約16-17MB）：保單表格填寫工具，行政使用，以下章節除非特別註明都在講這個檔案
 - `customer.html`（約30KB）：客戶資料表，業務在手機上填寫，完成後以 PDF 檔經系統分享選單（`navigator.share`，需 HTTPS）傳到 LINE／Gmail 或下載，行政再用 `index.html` 的「匯入資料」讀入。沒有投保商品名稱欄位，PDF 內附的 CSV 也刻意不輸出該列。有自己的頁尾版本號
   - 分享與下載都是 PDF：把輸入資料排成一頁 A4 表格（`PDF_TABLES` 定義版面，內容過長會整張縮小），pdf-lib／fontkit 與字型在開始填寫時於背景載入，打開核對畫面就先產生 PDF（`navigator.share` 必須緊接在點擊之後，不能按了才產生）；字型缺的人名用字改用裝置字型畫成小圖。PDF 內附可匯入的 CSV（附件 `customer-data.csv`），`index.html` 的「匯入資料」可直接讀 CSV 或這份 PDF
+  - 視覺沿用安創官網（象牙白 `#FBF8F2`、深海軍藍 `#16264A`、香檳金 `#B08D57`；卡片圓角 12px、欄位與按鈕 6px），PDF 也用同一套。`assets/antrend-logo.png`（頁首與 PDF）、`assets/antrend-mark.png`（分頁圖示）由官網 SVG 轉出，Logo 不可改色或變形
 - `fonts/NotoSansTC-Regular.ttf`：`customer.html` 的 PDF 字型，內容同 `FONT_BASE64`，但字形已用 fontTools 重新對齊為 4 bytes（`glyf.padding = 4`）。未對齊時 `embedFont(..., {subset: true})` 產生的 PDF 會大量缺字，更換字型時必須再做一次
 
 沒有建置流程、沒有 npm/webpack，就是一個可以直接雙擊打開或丟上 GitHub Pages 的靜態檔案。

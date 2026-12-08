@@ -4,128 +4,157 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
-<title>客戶資料表</title>
+<title>客戶資料表｜安創 ANTREND</title>
+<meta name="theme-color" content="#FFFCF7">
+<link rel="icon" href="assets/antrend-mark.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><!-- 背景載入，網路慢時先用系統字型顯示 -->
 <style>
+  /* 配色、圓角與字體沿用安創官網（site/style.css）：象牙白、深海軍藍、香檳金 */
   :root{
-    --ink:#1c1c1e;
-    --sub:#6b6b70;
-    --line:#e3e2df;
-    --accent:#8b1a1a;
-    --accent-ink:#ffffff;
-    --bg:#faf9f7;
-    --card:#ffffff;
+    --bg:#FBF8F2; --soft:#F3EEE4; --card:#fff;
+    --brand:#16264A; --brand-2:#2A3B63;
+    --gold:#B08D57; --gold-soft:#F1E8D8; --gold-ink:#7A5C2E;
+    --ink:#2B2B2B; --muted:#5F5B54; --line:#E7E0D3; --field-line:#D3C8B4;
+    --r-lg:12px; --r-sm:6px;
   }
   *{ box-sizing:border-box; }
   html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   body{
-    margin:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",system-ui,sans-serif;
+    margin:0; background:var(--bg); color:var(--ink); line-height:1.75;
+    font-family:"Inter","Noto Sans TC","PingFang TC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
   }
-  header{
-    background:var(--accent); color:var(--accent-ink);
-    padding:calc(18px + env(safe-area-inset-top)) 18px 16px;
-  }
-  header h1{ margin:0; font-size:19px; font-weight:600; }
-  header p{ margin:6px 0 0; font-size:13px; line-height:1.6; }
-  main{
-    max-width:640px; margin:0 auto;
-    padding:16px 14px calc(100px + env(safe-area-inset-bottom));
-  }
+  h1,h2,h3,p{ margin:0; }
+  .wrap{ max-width:720px; margin:0 auto; padding:0 16px; }
+
+  header{ background:#FFFCF7; border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); }
+  header .wrap{ display:flex; align-items:center; height:56px; }
+  header img{ display:block; width:auto; height:28px; }
+
+  .intro{ background:var(--soft); border-bottom:1px solid var(--line); padding:32px 0 28px; }
+  .intro h1{ font-size:32px; line-height:1.25; font-weight:900; color:var(--brand); letter-spacing:.02em; }
+  .intro h1::after{ content:""; display:block; width:48px; height:2px; margin:14px 0; background:var(--gold); }
+  .intro p{ color:var(--muted); font-size:15px; }
+
+  main.wrap{ padding-top:20px; padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
   .section{
-    background:var(--card); border:1px solid var(--line); border-radius:12px;
-    padding:16px 16px 4px; margin-bottom:14px;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    padding:24px 20px 6px; margin-bottom:16px;
   }
   .section h2{
-    font-size:15px; margin:0 0 14px; color:var(--accent);
-    border-bottom:1px solid var(--line); padding-bottom:9px;
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px;
+    font-size:20px; line-height:1.4; font-weight:900; color:var(--brand);
+    padding-bottom:14px; margin-bottom:18px; border-bottom:1px solid var(--line);
   }
-  .field{ margin-bottom:15px; min-width:0; }
-  .field label{ display:block; font-size:14px; color:var(--sub); margin-bottom:6px; }
+  .section h2 small{ font-size:13px; font-weight:400; color:var(--muted); }
+  .field{ margin-bottom:18px; min-width:0; }
+  .field label{ display:block; font-size:14.5px; font-weight:700; line-height:1.5; margin-bottom:6px; }
+  .field label small{ font-size:13px; font-weight:400; color:var(--muted); }
   /* 字級 16px 以上，iOS 點進欄位時才不會自動放大畫面 */
   .field input, .field select{
-    display:block; width:100%; min-width:0; height:46px; padding:0 12px;
+    display:block; width:100%; min-width:0; height:50px; padding:0 14px; margin:0;
     font-size:16px; font-family:inherit; color:var(--ink);
-    background-color:#fff; border:1px solid #d6d5d1; border-radius:8px;
+    background-color:var(--bg); border:1px solid var(--field-line); border-radius:var(--r-sm);
+    -webkit-appearance:none; appearance:none;
+  }
+  .field input::placeholder{ color:#8A8378; opacity:1; }
+  .field select{
+    padding-right:40px; background-repeat:no-repeat; background-position:right 14px center;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2316264A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l5 5 5-5'/%3E%3C/svg%3E");
   }
   /* iOS：日期文字要靠 flex 才會垂直置中，display:block 會讓它貼在上緣 */
-  .field input[type="date"]{ -webkit-appearance:none; appearance:none; display:flex; align-items:center; }
+  .field input[type="date"]{ position:relative; display:flex; align-items:center; }
   .field input::-webkit-date-and-time-value{ text-align:left; }
+  .field input::-webkit-datetime-edit{ padding:0; }
+  .field input::-webkit-calendar-picker-indicator{ position:absolute; right:14px; margin:0; cursor:pointer; }
   .field input:focus, .field select:focus{
-    outline:2px solid var(--accent); outline-offset:-1px; border-color:var(--accent);
+    outline:2px solid var(--gold); outline-offset:0; border-color:var(--gold); background-color:#fff;
   }
-  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
   /* 窄螢幕改單欄；中文姓、名很短，維持並排（.keep） */
   @media (max-width:520px){ .two-col:not(.keep){ grid-template-columns:1fr; } }
   .checkbox-field{
-    display:flex; align-items:center; gap:10px; min-height:44px;
-    margin-bottom:8px; font-size:15px;
+    display:flex; align-items:center; gap:12px; min-height:48px;
+    margin-bottom:14px; font-size:15px; line-height:1.5; cursor:pointer;
   }
-  .checkbox-field input{ width:20px; height:20px; margin:0; flex:none; accent-color:var(--accent); }
+  .checkbox-field input{ width:22px; height:22px; margin:0; flex:none; accent-color:var(--brand); }
   [hidden]{ display:none !important; }
 
   .btn{
-    min-height:48px; padding:10px 16px; font-size:16px; font-weight:600; font-family:inherit;
-    border:1px solid var(--accent); border-radius:10px; cursor:pointer;
-    background:var(--accent); color:var(--accent-ink);
+    min-height:52px; padding:12px 22px; font-size:16px; font-weight:700; font-family:inherit; line-height:1.4;
+    border:0; border-radius:var(--r-sm); cursor:pointer; background:var(--brand); color:#fff;
+    -webkit-tap-highlight-color:transparent; transition:background-color .2s;
   }
-  .btn.secondary{ background:transparent; color:var(--accent); }
-  .btn.plain{ background:transparent; border-color:transparent; color:var(--sub); }
+  .btn:active{ background:var(--brand-2); }
+  .btn.secondary{ background:var(--gold-soft); color:var(--brand); }
+  .btn.secondary:active{ background:#E9DCC4; }
+  .btn.plain{ min-height:44px; padding:8px 16px; background:transparent; color:var(--muted); }
   .btn:disabled{ opacity:.45; cursor:default; }
-  .btn:focus-visible{ outline:3px solid #d99; outline-offset:2px; }
+  .btn:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; }
+  @media (hover:hover){
+    .btn:hover:enabled{ background:var(--brand-2); }
+    .btn.secondary:hover:enabled{ background:#E9DCC4; }
+    .btn.plain:hover:enabled{ background:transparent; color:var(--ink); }
+  }
+  @media (prefers-reduced-motion:reduce){ .btn{ transition:none; } }
 
   .footer-bar{
-    position:fixed; left:0; right:0; bottom:0;
-    background:var(--bg); border-top:1px solid var(--line);
-    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    position:fixed; left:0; right:0; bottom:0; background:#FFFCF7; border-top:1px solid var(--line);
+    padding:10px 0 calc(10px + env(safe-area-inset-bottom));
   }
-  .footer-inner{ max-width:612px; margin:0 auto; display:flex; gap:10px; }
-  .footer-inner #doneBtn{ flex:1; }
+  .footer-bar .wrap{ display:flex; gap:10px; }
+  .footer-bar #doneBtn{ flex:1; }
 
-  .page-footnote{
-    margin-top:24px; text-align:center; color:#77777c; font-size:11px; line-height:1.6;
-  }
-  .page-footnote p{ margin:2px 0; }
+  .page-footnote{ margin-top:28px; color:var(--muted); font-size:12px; line-height:1.8; }
 
   /* 完成後顯示在底部的核對／匯出面板 */
   dialog{
-    width:100%; max-width:640px; max-height:92vh; max-height:92dvh;
-    margin:auto auto 0; padding:0; border:none; border-radius:16px 16px 0 0;
+    width:100%; max-width:720px; max-height:92vh; max-height:92dvh;
+    margin:auto auto 0; padding:0; border:none; border-radius:var(--r-lg) var(--r-lg) 0 0;
     background:var(--card); color:var(--ink); overflow:hidden;
   }
   dialog[open]{ display:flex; flex-direction:column; }
-  dialog::backdrop{ background:rgba(0,0,0,.45); }
-  .sheet-head{ padding:18px 18px 12px; border-bottom:1px solid var(--line); }
-  .sheet-head h2{ margin:0; font-size:17px; }
-  .sheet-body{ flex:1; min-height:0; overflow-y:auto; padding:0 18px 12px; -webkit-overflow-scrolling:touch; }
+  dialog::backdrop{ background:rgba(22,38,74,.55); }
+  .sheet-head{ padding:20px 20px 14px; border-bottom:1px solid var(--line); }
+  .sheet-head h2{ font-size:20px; line-height:1.4; font-weight:900; color:var(--brand); }
+  .sheet-body{ flex:1; min-height:0; overflow-y:auto; padding:0 20px 16px; -webkit-overflow-scrolling:touch; }
   .missing{
-    margin:14px 0 0; padding:10px 12px; border-radius:8px;
-    background:#fdf3e1; color:#6d4300; font-size:14px; line-height:1.6;
+    margin-top:16px; padding:12px 14px; border-radius:var(--r-sm);
+    background:var(--gold-soft); color:#5E4520; font-size:14px; line-height:1.7;
   }
-  .sheet-body h3{ margin:18px 0 4px; font-size:14px; color:var(--accent); }
+  .sheet-body h3{ margin:22px 0 4px; font-size:16px; font-weight:900; color:var(--brand); }
   .sheet-body dl{ margin:0; }
-  .row{ display:grid; grid-template-columns:112px 1fr; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:15px; line-height:1.45; }
-  .row dt{ color:var(--sub); font-size:13.5px; }
+  .row{ display:grid; grid-template-columns:96px 1fr; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; line-height:1.55; }
+  .row dt{ color:var(--muted); font-size:14px; }
   .row dd{ margin:0; overflow-wrap:anywhere; }
   .sheet-actions{
-    display:grid; gap:8px; padding:12px 18px calc(10px + env(safe-area-inset-bottom));
-    border-top:1px solid var(--line);
+    display:grid; gap:10px; padding:14px 20px calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line); background:var(--bg);
   }
-  .note{ margin:0; font-size:13px; line-height:1.55; color:var(--sub); text-align:center; }
-  .note.ok{ color:#1a7a3d; }
-  .note.err{ color:#b3261e; }
+  .note{ font-size:13.5px; line-height:1.6; color:var(--muted); text-align:center; }
+  .note.ok{ color:#1A6B3A; }
+  .note.err{ color:#A3261D; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>客戶資料表</h1>
-  <p>填寫客戶資料，完成後傳給行政。資料不會儲存，關閉頁面後需重新輸入。</p>
+  <div class="wrap"><img src="assets/antrend-logo.png" width="138" height="28" alt="安創 ANTREND"></div>
 </header>
 
-<main>
+<div class="intro">
+  <div class="wrap">
+    <h1>客戶資料表</h1>
+    <p>填寫客戶資料，完成後傳給行政。資料不會儲存，關閉頁面後需重新輸入。</p>
+  </div>
+</div>
+
+<main class="wrap">
   <form id="form" autocomplete="off" novalidate>
   <div class="section">
-    <h2>基本資料 Personal</h2>
+    <h2>基本資料 <small>Personal</small></h2>
     <div class="two-col keep">
       <div class="field">
         <label for="chineseSurname">中文姓</label>
@@ -138,11 +167,11 @@
     </div>
     <div class="two-col">
       <div class="field">
-        <label for="englishSurname">英文姓 Last Name（與護照相同）</label>
+        <label for="englishSurname">英文姓 Last Name <small>與護照相同</small></label>
         <input type="text" id="englishSurname" placeholder="例：Wang" autocapitalize="words" autocorrect="off" spellcheck="false">
       </div>
       <div class="field">
-        <label for="englishGivenName">英文名 First Name（與護照相同）</label>
+        <label for="englishGivenName">英文名 First Name <small>與護照相同</small></label>
         <input type="text" id="englishGivenName" placeholder="例：John" autocapitalize="words" autocorrect="off" spellcheck="false">
       </div>
     </div>
@@ -199,9 +228,9 @@
   </div>
 
   <div class="section">
-    <h2>職業資料 Occupation</h2>
+    <h2>職業資料 <small>Occupation</small></h2>
     <div class="field">
-      <label for="occupation">職稱（Director / Owner / Position 名稱）</label>
+      <label for="occupation">職稱 <small>Director / Owner / Position 名稱</small></label>
       <input type="text" id="occupation" placeholder="例：Director 董事">
     </div>
     <div class="field">
@@ -219,10 +248,10 @@
   </div>
 
   <div class="section">
-    <h2>受益人資料 Beneficiary</h2>
+    <h2>受益人資料 <small>Beneficiary</small></h2>
     <div class="two-col">
       <div class="field">
-        <label for="beneficiaryInfo">受益人英文姓名（與護照相同）</label>
+        <label for="beneficiaryInfo">受益人英文姓名 <small>與護照相同</small></label>
         <input type="text" id="beneficiaryInfo" placeholder="例：John Wang" autocapitalize="words" autocorrect="off" spellcheck="false">
       </div>
       <div class="field">
@@ -251,10 +280,10 @@
   </div>
 
   <div class="section">
-    <h2>第二受益人資料 Beneficiary 2（選填）</h2>
+    <h2>第二受益人資料 <small>Beneficiary 2（選填）</small></h2>
     <div class="two-col">
       <div class="field">
-        <label for="beneficiary2Info">第二受益人英文姓名（與護照相同）</label>
+        <label for="beneficiary2Info">第二受益人英文姓名 <small>與護照相同</small></label>
         <input type="text" id="beneficiary2Info" placeholder="例：Mary Wang" autocapitalize="words" autocorrect="off" spellcheck="false">
       </div>
       <div class="field">
@@ -284,14 +313,14 @@
   </form>
 
   <div class="page-footnote">
-    <p>版本 v1.2.0</p>
+    <p>版本 v1.3.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
   </div>
 </main>
 
 <div class="footer-bar">
-  <div class="footer-inner">
+  <div class="wrap">
     <button type="button" class="btn secondary" id="resetBtn">清空</button>
     <button type="button" class="btn" id="doneBtn">完成，匯出資料</button>
   </div>
@@ -427,30 +456,32 @@ function loadScript(src){
 let pdfAssets = null;
 function loadPdfAssets(){
   if(!pdfAssets){
+    const load = url => fetch(url).then(r => {
+      if(!r.ok) throw new Error(`無法載入 ${url}（${r.status}）`);
+      return r.arrayBuffer();
+    });
     pdfAssets = Promise.all([
-      fetch('fonts/NotoSansTC-Regular.ttf').then(r => {
-        if(!r.ok) throw new Error('字型載入失敗 ' + r.status);
-        return r.arrayBuffer();
-      }),
+      load('fonts/NotoSansTC-Regular.ttf'),
+      load('assets/antrend-logo.png'),
       loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'),
       loadScript('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js'),
-    ]).then(([font]) => font);
+    ]).then(([font, logo]) => ({font, logo}));
     pdfAssets.catch(() => { pdfAssets = null; }); // 失敗後可再按一次重試
   }
   return pdfAssets;
 }
 
 async function buildPdfFile(v){
-  const fontBytes = await loadPdfAssets();
+  const assets = await loadPdfAssets();
   const L = PDFLib;
   const doc = await L.PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle('客戶資料表');
-  const font = await doc.embedFont(fontBytes, {subset: true});
+  const font = await doc.embedFont(assets.font, {subset: true});
   const glyphs = new Set(font.getCharacterSet());
   const page = doc.addPage([595.28, 841.89]);
   const hex = h => L.rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
-  const INK = hex('#1c1c1e'), SUB = hex('#444444'), RED = hex('#8b1a1a'), LINE = hex('#aaa6a0'), SHADE = hex('#f4f2ee'), WHITE = hex('#ffffff');
+  const INK = hex('#2b2b2b'), SUB = hex('#5f5b54'), NAVY = hex('#16264a'), GOLD = hex('#b08d57'), LINE = hex('#c9bda8'), SHADE = hex('#f3eee4'), WHITE = hex('#ffffff');
 
   // 字型缺字（堃、喆、煊等人名用字）時，用裝置內建字型把該字畫成小圖補上
   const rare = new Map();
@@ -466,7 +497,7 @@ async function buildPdfFile(v){
       c.height = PX * 1.4;
       g = c.getContext('2d');
       g.font = face;
-      g.fillStyle = '#1c1c1e';
+      g.fillStyle = '#2b2b2b';
       g.fillText(ch, 0, PX);
       rare.set(ch, {img: await doc.embedPng(c.toDataURL('image/png')), w: w / PX});
     }
@@ -533,15 +564,18 @@ async function buildPdfFile(v){
     if(TOP + total - 12.8 * k <= BOTTOM) break;
   }
 
-  draw('客戶資料表', X0, 60, 20, INK, true);
+  const logo = await doc.embedPng(assets.logo);
+  const logoW = 24 * logo.width / logo.height;
+  page.drawImage(logo, {x: X0 + W - logoW, y: 841.89 - 52, width: logoW, height: 24});
+  draw('客戶資料表', X0, 59, 22, NAVY, true);
   const dateText = '填表日期：' + localDate();
-  draw(dateText, X0 + W - textWidth(dateText, 9.5), 66, 9.5, SUB);
+  draw(dateText, X0 + W - textWidth(dateText, 9.5), 68, 9.5, SUB);
   const rect = (x, top, w, h, opt) => page.drawRectangle({x, y: 841.89 - top - h, width: w, height: h, ...opt});
-  rect(X0, 82, W, 2, {color: RED});
+  rect(X0, 84, W, 1.4, {color: GOLD});
 
   let y = TOP;
   for(const t of tables){
-    rect(X0, y, W, 22.7 * k, {color: RED, borderColor: RED, borderWidth: 0.7});
+    rect(X0, y, W, 22.7 * k, {color: NAVY, borderColor: NAVY, borderWidth: 0.7});
     draw(t.title, X0 + PAD, y + 11.35 * k, 11 * k, WHITE, true);
     y += 22.7 * k;
     for(const row of t.rows){
