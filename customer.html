@@ -313,7 +313,7 @@
   </form>
 
   <div class="page-footnote">
-    <p>版本 v1.3.0</p>
+    <p>版本 v1.3.1</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
   </div>
@@ -634,12 +634,13 @@ function setNote(msg, cls){
   $('note').hidden = !msg;
 }
 
+const LINE_HINT = '選單裡沒有 LINE？請先按「下載 PDF」，再到 LINE 聊天室按「＋」→「檔案」傳送。';
 let pdfFile = null;
 let sheetValues = null; // 核對畫面上的資料
 let dirty = false; // 有尚未匯出的輸入
 
 function canShareFile(file){
-  try{ return !!(navigator.share && navigator.canShare && navigator.canShare({files: [file]})); }
+  try{ return !!(navigator.share && navigator.canShare && navigator.canShare({files: [file], title: file.name})); }
   catch(e){ return false; }
 }
 
@@ -656,7 +657,7 @@ async function preparePdf(v){
     const ok = canShareFile(file);
     $('shareBtn').disabled = !ok;
     $('downloadBtn').disabled = false;
-    setNote(ok ? '' : '此瀏覽器無法直接分享檔案。請改用 Safari 或 Chrome 開啟本頁，或先下載再傳送。');
+    setNote(ok ? LINE_HINT : '此瀏覽器無法直接分享檔案。請改用 Safari 或 Chrome 開啟本頁，或先下載再傳送。');
   }catch(err){
     if(v !== sheetValues) return;
     console.error(err);
@@ -674,12 +675,13 @@ $('doneBtn').addEventListener('click', () => {
 $('shareBtn').addEventListener('click', async () => {
   setNote('');
   try{
-    // 只傳 files：同時帶文字時，部分 App 會只收文字而漏掉檔案
-    await navigator.share({files: [pdfFile]});
+    // 一定要帶 title：只傳 PDF 檔時，iOS 分享選單不會出現 LINE（CSV 屬文字類所以沒這問題）。
+    // 代價是 LINE 可能多送一則標題文字
+    await navigator.share({files: [pdfFile], title: pdfFile.name.replace(/\.pdf$/, '')});
     dirty = false;
     setNote('已交給所選的 App，請在該 App 確認已送出。', 'ok');
   }catch(err){
-    if(err.name === 'AbortError') return; // 使用者自行取消
+    if(err.name === 'AbortError'){ setNote(LINE_HINT); return; } // 使用者自行取消，或選單裡找不到 LINE
     console.error(err);
     setNote('無法開啟分享選單，請改用「下載 PDF」。', 'err');
   }
