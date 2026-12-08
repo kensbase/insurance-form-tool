@@ -47,7 +47,8 @@
     font-size:16px; font-family:inherit; color:var(--ink);
     background-color:#fff; border:1px solid #d6d5d1; border-radius:8px;
   }
-  .field input[type="date"]{ -webkit-appearance:none; appearance:none; }
+  /* iOS：日期文字要靠 flex 才會垂直置中，display:block 會讓它貼在上緣 */
+  .field input[type="date"]{ -webkit-appearance:none; appearance:none; display:flex; align-items:center; }
   .field input::-webkit-date-and-time-value{ text-align:left; }
   .field input:focus, .field select:focus{
     outline:2px solid var(--accent); outline-offset:-1px; border-color:var(--accent);
@@ -283,7 +284,7 @@
   </form>
 
   <div class="page-footnote">
-    <p>版本 v1.0.0</p>
+    <p>版本 v1.0.1</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
   </div>
@@ -401,6 +402,11 @@ function renderSummary(v){
   const missing = GROUPS.filter(g => g.remind).flatMap(g => g.rows)
     .filter(([, id, name]) => name && !v[id]).map(r => r[2]);
   if(missing.length) body.append(el('p', '尚未填寫：' + missing.join('、'), 'missing'));
+  // iOS 的日期選擇器不理會 max，仍可選到未來日期；點一下欄位也會自動帶入今天，所以在這裡提醒
+  const future = GROUPS.flatMap(g => g.rows.map(r => [g, r]))
+    .filter(([, [, id]]) => $(id) && $(id).type === 'date' && v[id] >= today)
+    .map(([g, r]) => (g.remind ? '' : g.title) + r[2]);
+  if(future.length) body.append(el('p', '日期是今天或未來，請確認：' + future.join('、'), 'missing'));
   GROUPS.forEach(g => {
     const filled = g.rows.filter(([, id, name]) => name && v[id]);
     if(!filled.length) return;
