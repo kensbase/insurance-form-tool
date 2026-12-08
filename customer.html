@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>客戶資料表</title>
+<style>
+  :root{
+    --ink:#1c1c1e;
+    --sub:#6b6b70;
+    --line:#e3e2df;
+    --accent:#8b1a1a;
+    --accent-ink:#ffffff;
+    --bg:#faf9f7;
+    --card:#ffffff;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  }
+  header{
+    background:var(--accent); color:var(--accent-ink);
+    padding:calc(18px + env(safe-area-inset-top)) 18px 16px;
+  }
+  header h1{ margin:0; font-size:19px; font-weight:600; }
+  header p{ margin:6px 0 0; font-size:13px; line-height:1.6; }
+  main{
+    max-width:640px; margin:0 auto;
+    padding:16px 14px calc(100px + env(safe-area-inset-bottom));
+  }
+  .section{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:16px 16px 4px; margin-bottom:14px;
+  }
+  .section h2{
+    font-size:15px; margin:0 0 14px; color:var(--accent);
+    border-bottom:1px solid var(--line); padding-bottom:9px;
+  }
+  .field{ margin-bottom:15px; min-width:0; }
+  .field label{ display:block; font-size:14px; color:var(--sub); margin-bottom:6px; }
+  /* 字級 16px 以上，iOS 點進欄位時才不會自動放大畫面 */
+  .field input, .field select{
+    display:block; width:100%; min-width:0; height:46px; padding:0 12px;
+    font-size:16px; font-family:inherit; color:var(--ink);
+    background-color:#fff; border:1px solid #d6d5d1; border-radius:8px;
+  }
+  .field input[type="date"]{ -webkit-appearance:none; appearance:none; }
+  .field input::-webkit-date-and-time-value{ text-align:left; }
+  .field input:focus, .field select:focus{
+    outline:2px solid var(--accent); outline-offset:-1px; border-color:var(--accent);
+  }
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  /* 窄螢幕改單欄；中文姓、名很短，維持並排（.keep） */
+  @media (max-width:520px){ .two-col:not(.keep){ grid-template-columns:1fr; } }
+  .checkbox-field{
+    display:flex; align-items:center; gap:10px; min-height:44px;
+    margin-bottom:8px; font-size:15px;
+  }
+  .checkbox-field input{ width:20px; height:20px; margin:0; flex:none; accent-color:var(--accent); }
+  [hidden]{ display:none !important; }
+
+  .btn{
+    min-height:48px; padding:10px 16px; font-size:16px; font-weight:600; font-family:inherit;
+    border:1px solid var(--accent); border-radius:10px; cursor:pointer;
+    background:var(--accent); color:var(--accent-ink);
+  }
+  .btn.secondary{ background:transparent; color:var(--accent); }
+  .btn.plain{ background:transparent; border-color:transparent; color:var(--sub); }
+  .btn:disabled{ opacity:.45; cursor:default; }
+  .btn:focus-visible{ outline:3px solid #d99; outline-offset:2px; }
+
+  .footer-bar{
+    position:fixed; left:0; right:0; bottom:0;
+    background:var(--bg); border-top:1px solid var(--line);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  .footer-inner{ max-width:612px; margin:0 auto; display:flex; gap:10px; }
+  .footer-inner #doneBtn{ flex:1; }
+
+  .page-footnote{
+    margin-top:24px; text-align:center; color:#77777c; font-size:11px; line-height:1.6;
+  }
+  .page-footnote p{ margin:2px 0; }
+
+  /* 完成後顯示在底部的核對／匯出面板 */
+  dialog{
+    width:100%; max-width:640px; max-height:92vh; max-height:92dvh;
+    margin:auto auto 0; padding:0; border:none; border-radius:16px 16px 0 0;
+    background:var(--card); color:var(--ink); overflow:hidden;
+  }
+  dialog[open]{ display:flex; flex-direction:column; }
+  dialog::backdrop{ background:rgba(0,0,0,.45); }
+  .sheet-head{ padding:18px 18px 12px; border-bottom:1px solid var(--line); }
+  .sheet-head h2{ margin:0; font-size:17px; }
+  .sheet-body{ flex:1; min-height:0; overflow-y:auto; padding:0 18px 12px; -webkit-overflow-scrolling:touch; }
+  .missing{
+    margin:14px 0 0; padding:10px 12px; border-radius:8px;
+    background:#fdf3e1; color:#6d4300; font-size:14px; line-height:1.6;
+  }
+  .sheet-body h3{ margin:18px 0 4px; font-size:14px; color:var(--accent); }
+  .sheet-body dl{ margin:0; }
+  .row{ display:grid; grid-template-columns:112px 1fr; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:15px; line-height:1.45; }
+  .row dt{ color:var(--sub); font-size:13.5px; }
+  .row dd{ margin:0; overflow-wrap:anywhere; }
+  .sheet-actions{
+    display:grid; gap:8px; padding:12px 18px calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);
+  }
+  .note{ margin:0; font-size:13px; line-height:1.55; color:var(--sub); text-align:center; }
+  .note.ok{ color:#1a7a3d; }
+  .note.err{ color:#b3261e; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>客戶資料表</h1>
+  <p>填寫客戶資料，完成後傳給行政。資料不會儲存，關閉頁面後需重新輸入。</p>
+</header>
+
+<main>
+  <form id="form" autocomplete="off" novalidate>
+  <div class="section">
+    <h2>基本資料 Personal</h2>
+    <div class="two-col keep">
+      <div class="field">
+        <label for="chineseSurname">中文姓</label>
+        <input type="text" id="chineseSurname" placeholder="例：王">
+      </div>
+      <div class="field">
+        <label for="chineseGivenName">中文名</label>
+        <input type="text" id="chineseGivenName" placeholder="例：小明">
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="englishSurname">英文姓 Last Name（與護照相同）</label>
+        <input type="text" id="englishSurname" placeholder="例：Wang" autocapitalize="words" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="englishGivenName">英文名 First Name（與護照相同）</label>
+        <input type="text" id="englishGivenName" placeholder="例：John" autocapitalize="words" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="dob">出生日期</label>
+        <input type="date" id="dob" min="1900-01-01">
+      </div>
+      <div class="field">
+        <label for="nationality">國籍 / 稅務居留地</label>
+        <input type="text" id="nationality" value="台灣">
+      </div>
+    </div>
+    <div class="field">
+      <label for="idNumber">身分證字號</label>
+      <input type="text" id="idNumber" placeholder="例：A123456789" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="education">教育程度</label>
+        <select id="education">
+          <option value="">未選擇</option>
+          <option value="大學以上">大學以上</option>
+          <option value="專科">專科</option>
+          <option value="中學">中學</option>
+          <option value="小學">小學</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="maritalStatus">婚姻狀況</label>
+        <select id="maritalStatus">
+          <option value="">未選擇</option>
+          <option value="單身">單身</option>
+          <option value="已婚">已婚</option>
+          <option value="離婚">離婚</option>
+          <option value="喪偶">喪偶</option>
+        </select>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="contactNumber">手機號碼</label>
+        <input type="tel" id="contactNumber" placeholder="例：0912345678">
+      </div>
+      <div class="field">
+        <label for="email">電子郵件</label>
+        <input type="email" id="email" placeholder="例：example@mail.com" autocapitalize="none" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="field">
+      <label for="address">居住地址</label>
+      <input type="text" id="address" placeholder="請輸入完整居住地址">
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>職業資料 Occupation</h2>
+    <div class="field">
+      <label for="occupation">職稱（Director / Owner / Position 名稱）</label>
+      <input type="text" id="occupation" placeholder="例：Director 董事">
+    </div>
+    <div class="field">
+      <label for="industry">行業別</label>
+      <input type="text" id="industry" placeholder="例：科技業">
+    </div>
+    <div class="field">
+      <label for="companyName">公司名稱</label>
+      <input type="text" id="companyName" placeholder="請輸入公司名稱">
+    </div>
+    <div class="field">
+      <label for="companyAddress">公司地址</label>
+      <input type="text" id="companyAddress" placeholder="請輸入公司地址">
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>受益人資料 Beneficiary</h2>
+    <div class="two-col">
+      <div class="field">
+        <label for="beneficiaryInfo">受益人英文姓名（與護照相同）</label>
+        <input type="text" id="beneficiaryInfo" placeholder="例：John Wang" autocapitalize="words" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="beneficiaryChineseName">受益人中文姓名</label>
+        <input type="text" id="beneficiaryChineseName" placeholder="例：王小華">
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="beneficiaryDob">受益人出生日期</label>
+        <input type="date" id="beneficiaryDob" min="1900-01-01">
+      </div>
+      <div class="field">
+        <label for="beneficiaryPassport">受益人護照號碼</label>
+        <input type="text" id="beneficiaryPassport" placeholder="請輸入護照號碼" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+    <label class="checkbox-field">
+      <input type="checkbox" id="beneficiaryAddressDiffer">
+      受益人地址與申請人（本人）地址不同
+    </label>
+    <div class="field" id="beneficiaryAddressField" hidden>
+      <label for="beneficiaryAddress">受益人地址</label>
+      <input type="text" id="beneficiaryAddress" placeholder="請輸入受益人地址">
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>第二受益人資料 Beneficiary 2（選填）</h2>
+    <div class="two-col">
+      <div class="field">
+        <label for="beneficiary2Info">第二受益人英文姓名（與護照相同）</label>
+        <input type="text" id="beneficiary2Info" placeholder="例：Mary Wang" autocapitalize="words" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="beneficiary2ChineseName">第二受益人中文姓名</label>
+        <input type="text" id="beneficiary2ChineseName" placeholder="例：王小美">
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="beneficiary2Dob">第二受益人出生日期</label>
+        <input type="date" id="beneficiary2Dob" min="1900-01-01">
+      </div>
+      <div class="field">
+        <label for="beneficiary2Passport">第二受益人護照號碼</label>
+        <input type="text" id="beneficiary2Passport" placeholder="請輸入護照號碼" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+    <label class="checkbox-field">
+      <input type="checkbox" id="beneficiary2AddressDiffer">
+      第二受益人地址與申請人（本人）地址不同
+    </label>
+    <div class="field" id="beneficiary2AddressField" hidden>
+      <label for="beneficiary2Address">第二受益人地址</label>
+      <input type="text" id="beneficiary2Address" placeholder="請輸入第二受益人地址">
+    </div>
+  </div>
+  </form>
+
+  <div class="page-footnote">
+    <p>版本 v1.0.0</p>
+    <p>© 2026　版權所有，不得轉載或另作他用。</p>
+    <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
+  </div>
+</main>
+
+<div class="footer-bar">
+  <div class="footer-inner">
+    <button type="button" class="btn secondary" id="resetBtn">清空</button>
+    <button type="button" class="btn" id="doneBtn">完成，匯出資料</button>
+  </div>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-head"><h2 id="sheetTitle" tabindex="-1" autofocus style="outline:none">核對並匯出</h2></div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-actions">
+    <p class="note" id="note" role="status"></p>
+    <button type="button" class="btn" id="shareBtn">分享到 LINE／Gmail</button>
+    <button type="button" class="btn secondary" id="downloadBtn">下載檔案</button>
+    <button type="button" class="btn plain" id="backBtn">返回修改</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// CSV 標籤必須與 index.html 的 CSV_LABEL_TO_ID 完全一致，行政才能用「匯入資料」讀入。
+// [CSV 標籤, 欄位 id, 核對畫面顯示的名稱]；顯示名稱為空字串＝只寫入 CSV、不顯示。
+// 刻意不輸出「投保商品名稱」，匯入時才不會清掉行政已選的商品。
+const GROUPS = [
+  {title: '基本資料', remind: true, rows: [
+    ['中文姓', 'chineseSurname', '中文姓'],
+    ['中文名', 'chineseGivenName', '中文名'],
+    ['中文姓名', 'chineseName', ''],
+    ['英文姓', 'englishSurname', '英文姓'],
+    ['英文名', 'englishGivenName', '英文名'],
+    ['英文姓名', 'englishName', ''],
+    ['出生日期(YYYY-MM-DD)', 'dob', '出生日期'],
+    ['國籍 / 稅務居留地', 'nationality', '國籍'],
+    ['身份證 / 護照號碼', 'idNumber', '身分證字號'],
+    ['教育程度', 'education', '教育程度'],
+    ['婚姻狀況', 'maritalStatus', '婚姻狀況'],
+    ['手機號碼', 'contactNumber', '手機號碼'],
+    ['電子郵件', 'email', '電子郵件'],
+    ['住址', 'address', '居住地址'],
+  ]},
+  {title: '職業資料', rows: [
+    ['職業', 'occupation', '職稱'],
+    ['行業', 'industry', '行業別'],
+    ['公司名稱', 'companyName', '公司名稱'],
+    ['公司地址', 'companyAddress', '公司地址'],
+  ]},
+  {title: '受益人', rows: [
+    ['受益人英文姓名', 'beneficiaryInfo', '英文姓名'],
+    ['受益人中文姓名', 'beneficiaryChineseName', '中文姓名'],
+    ['受益人出生日期(YYYY-MM-DD)', 'beneficiaryDob', '出生日期'],
+    ['受益人護照號碼', 'beneficiaryPassport', '護照號碼'],
+    ['受益人地址', 'beneficiaryAddress', '地址'],
+  ]},
+  {title: '第二受益人', rows: [
+    ['第二受益人英文姓名', 'beneficiary2Info', '英文姓名'],
+    ['第二受益人中文姓名', 'beneficiary2ChineseName', '中文姓名'],
+    ['第二受益人出生日期(YYYY-MM-DD)', 'beneficiary2Dob', '出生日期'],
+    ['第二受益人護照號碼', 'beneficiary2Passport', '護照號碼'],
+    ['第二受益人地址', 'beneficiary2Address', '地址'],
+  ]},
+];
+
+function normalizePhone(raw){
+  const s = raw.replace(/[\s\-()]/g, '');
+  if(s.startsWith('+886')) return s;
+  if(s.startsWith('886')) return '+' + s;
+  if(s.startsWith('0')) return '+886' + s.slice(1);
+  return s;
+}
+
+function getValues(){
+  const v = {};
+  GROUPS.forEach(g => g.rows.forEach(([, id]) => { if($(id)) v[id] = $(id).value.trim(); }));
+  v.contactNumber = normalizePhone(v.contactNumber);
+  v.chineseName = v.chineseSurname + v.chineseGivenName;
+  v.englishName = [v.englishSurname, v.englishGivenName].filter(Boolean).join(' ');
+  // 受益人地址：有填受益人且未另填地址時，預設與申請人相同
+  ['beneficiary', 'beneficiary2'].forEach(p => {
+    const own = $(p + 'AddressDiffer').checked ? v[p + 'Address'] : '';
+    const exists = v[p + 'Info'] || v[p + 'ChineseName'] || v[p + 'Dob'] || v[p + 'Passport'];
+    v[p + 'Address'] = own || (exists ? v.address : '');
+  });
+  return v;
+}
+
+function csvEscape(val){
+  return /["\r\n,]/.test(val) ? '"' + val.replace(/"/g, '""') + '"' : val;
+}
+
+function buildCsvFile(v){
+  const rows = [['欄位', '內容']];
+  GROUPS.forEach(g => g.rows.forEach(([label, id]) => rows.push([label, v[id]])));
+  const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+  const name = (v.chineseName || v.englishName).replace(/[^\w一-龥]/g, '') || '未命名';
+  // 開頭的 BOM 讓 Excel 以 UTF-8 開啟，中文不會變亂碼
+  return new File(['﻿' + csv], `個人資料_${name}.csv`, {type: 'text/csv'});
+}
+
+function el(tag, text, cls){
+  const node = document.createElement(tag);
+  if(text) node.textContent = text;
+  if(cls) node.className = cls;
+  return node;
+}
+
+function renderSummary(v){
+  const body = $('sheetBody');
+  body.replaceChildren();
+  const missing = GROUPS.filter(g => g.remind).flatMap(g => g.rows)
+    .filter(([, id, name]) => name && !v[id]).map(r => r[2]);
+  if(missing.length) body.append(el('p', '尚未填寫：' + missing.join('、'), 'missing'));
+  GROUPS.forEach(g => {
+    const filled = g.rows.filter(([, id, name]) => name && v[id]);
+    if(!filled.length) return;
+    const dl = el('dl');
+    filled.forEach(([, id, name]) => {
+      const row = el('div', '', 'row');
+      row.append(el('dt', name), el('dd', v[id]));
+      dl.append(row);
+    });
+    body.append(el('h3', g.title), dl);
+  });
+  body.scrollTop = 0;
+}
+
+function setNote(msg, cls){
+  $('note').textContent = msg;
+  $('note').className = 'note ' + (cls || '');
+  $('note').hidden = !msg;
+}
+
+let csvFile = null;
+let dirty = false; // 有尚未匯出的輸入
+
+function canShareFile(file){
+  try{ return !!(navigator.share && navigator.canShare && navigator.canShare({files: [file]})); }
+  catch(e){ return false; }
+}
+
+$('doneBtn').addEventListener('click', () => {
+  const v = getValues();
+  csvFile = buildCsvFile(v);
+  renderSummary(v);
+  const ok = canShareFile(csvFile);
+  $('shareBtn').disabled = !ok;
+  setNote(ok ? '' : '此瀏覽器無法直接分享檔案。請改用 Safari 或 Chrome 開啟本頁，或先下載再傳送。');
+  $('sheet').showModal();
+});
+
+$('shareBtn').addEventListener('click', async () => {
+  setNote('');
+  try{
+    // 只傳 files：同時帶文字時，部分 App 會只收文字而漏掉檔案
+    await navigator.share({files: [csvFile]});
+    dirty = false;
+    setNote('已交給所選的 App，請在該 App 確認已送出。', 'ok');
+  }catch(err){
+    if(err.name === 'AbortError') return; // 使用者自行取消
+    console.error(err);
+    setNote('無法開啟分享選單，請改用「下載檔案」。', 'err');
+  }
+});
+
+$('downloadBtn').addEventListener('click', () => {
+  const url = URL.createObjectURL(csvFile);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = csvFile.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  dirty = false;
+  setNote('已開始下載：' + csvFile.name, 'ok');
+});
+
+$('backBtn').addEventListener('click', () => $('sheet').close());
+
+function syncAddressFields(){
+  ['beneficiary', 'beneficiary2'].forEach(p => {
+    $(p + 'AddressField').hidden = !$(p + 'AddressDiffer').checked;
+  });
+}
+$('form').addEventListener('input', () => { dirty = true; });
+$('form').addEventListener('change', syncAddressFields);
+$('form').addEventListener('submit', e => e.preventDefault());
+
+$('resetBtn').addEventListener('click', () => {
+  if(!confirm('確定要清空所有資料嗎？')) return;
+  $('form').reset();
+  syncAddressFields();
+  dirty = false;
+  window.scrollTo(0, 0);
+});
+
+window.addEventListener('beforeunload', e => {
+  if(dirty){ e.preventDefault(); e.returnValue = ''; }
+});
+
+// 出生日期上限為今天（以裝置當地日期計算）
+const now = new Date();
+const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+document.querySelectorAll('input[type="date"]').forEach(i => { i.max = today; });
+syncAddressFields();
+</script>
+</body>
+</html>

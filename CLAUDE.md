@@ -8,9 +8,14 @@
 
 ## 檔案結構
 
-整個專案只有一個檔案：`index.html`（約16-17MB）。沒有建置流程、沒有 npm/webpack，就是一個可以直接雙擊打開或丟上 GitHub Pages 的靜態檔案。
+專案有兩個互相獨立的頁面：
 
-檔案很大是因為內嵌了 base64 編碼的字型與多份 PDF 範本當作 JS 常數：
+- `index.html`（約16-17MB）：保單表格填寫工具，行政使用，以下章節除非特別註明都在講這個檔案
+- `customer.html`（約20KB）：客戶資料表，業務在手機上填寫，完成後以 CSV 檔經系統分享選單（`navigator.share`，需 HTTPS）傳到 LINE／Gmail 或下載，行政再用 `index.html` 的「匯入資料」讀入。沒有投保商品名稱欄位，CSV 也刻意不輸出該列。有自己的頁尾版本號
+
+沒有建置流程、沒有 npm/webpack，就是一個可以直接雙擊打開或丟上 GitHub Pages 的靜態檔案。
+
+`index.html` 很大是因為內嵌了 base64 編碼的字型與多份 PDF 範本當作 JS 常數：
 
 - `FONT_BASE64`：合併過的 CJK 字型（給 pdf-lib 用於繪製中文字）
 - `PDF_BASE64`：信託投保表格（10頁）
@@ -109,5 +114,5 @@ for block in d["blocks"]:
 ## 其他慣例
 
 - 使用者給的新資料/需求如果涉及要「新增一份文件類型」，遵循既有模式：新增一個 `XXX_PDF_BASE64` + `XXX_FIELD_MAP`，在表單區塊加對應的欄位/按鈕，`generateAllDocuments()`（下載全部 PDF）裡也要記得補上新文件的 `checkboxes:` 選項（之前漏加過，是個真實踩過的坑）。下載全部會用 `fillMergedPdf()` 合併成單一 PDF（字型只嵌入一次），順序：投保書（依「選擇投保商品」）→ 周大福補充說明（僅周大福）→ 鼎欣 → 信託投保表格。
-- CSV 匯入/匯出功能（`CSV_LABEL_TO_ID`、`exportCsv()`）新增欄位時要同步更新。
+- CSV 匯入/匯出功能（`CSV_LABEL_TO_ID`、`exportCsv()`）新增欄位時要同步更新；`customer.html` 的表單與 `GROUPS`（CSV 標籤須與 `CSV_LABEL_TO_ID` 完全一致）也要一起改。
 - 響應式版面：手機直向維持原本單欄設計；`@media (min-width:560px) and (orientation:landscape)` 起才套用橫向/桌面版面（兩層：560px 起側邊欄化、900px 起表單雙欄化）。用 `orientation:landscape` 而非單純寬度門檻，是因為 iPhone 橫向寬度依機型只有568~932px，單純用 `min-width:900px` 會漏掉大多數 iPhone。
