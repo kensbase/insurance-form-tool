@@ -285,7 +285,7 @@
   </form>
 
   <div class="page-footnote">
-    <p>版本 v1.1.0</p>
+    <p>版本 v1.1.1</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
   </div>
@@ -563,6 +563,8 @@ async function buildPdfFile(v){
     }
     y += 12.8 * k;
   }
+  // 把同一份 CSV 附在 PDF 裡，index.html 的「匯入資料」讀這份附件，不必辨識畫面文字（附件名稱兩邊須一致）
+  await doc.attach(await buildCsvFile(v).arrayBuffer(), 'customer-data.csv', {mimeType: 'text/csv'});
   return new File([await doc.save()], `客戶資料表_${fileNamePart(v)}.pdf`, {type: 'application/pdf'});
 }
 
@@ -656,12 +658,13 @@ $('downloadBtn').addEventListener('click', () => {
   dirty = false;
 });
 
-// PDF 無法匯入行政的工具，所以只下載 PDF 不算已匯出，離開頁面時仍會提醒
 $('pdfBtn').addEventListener('click', async () => {
   $('pdfBtn').disabled = true;
   setNote('PDF 產生中，第一次需要幾秒鐘…');
   try{
-    downloadFile(await buildPdfFile(sheetValues));
+    const v = sheetValues;
+    downloadFile(await buildPdfFile(v));
+    if(v === sheetValues) dirty = false;
   }catch(err){
     console.error(err);
     setNote('PDF 產生失敗，請確認網路連線後再試一次。', 'err');

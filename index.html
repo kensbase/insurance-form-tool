@@ -451,7 +451,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.14.6</p>
+    <p>版本 v1.14.7</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -490,7 +490,7 @@ padding-right:8px;
       <button class="btn secondary" id="exportCsvBtn">匯出輸入資料</button>
       <button class="btn secondary" id="resetBtn">清空重填</button>
     </div>
-    <input type="file" id="importCsvInput" accept=".csv" style="display:none">
+    <input type="file" id="importCsvInput" accept=".csv,.pdf" style="display:none">
   </div>
   <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
   <div id="status"></div>
@@ -1835,7 +1835,7 @@ function importCsvText(text){
     }
     applied++;
   });
-  if(applied === 0) throw new Error('找不到可匯入的欄位，請確認是用本工具匯出的 CSV');
+  if(applied === 0) throw new Error('找不到可匯入的欄位，請確認是用本工具匯出的 CSV 或客戶資料表的 PDF');
   // Exported beneficiary addresses fall back to the applicant's address, so
   // re-tick "address differs" only when the imported one is actually different.
   const applicantAddress = document.getElementById('address').value.trim();
@@ -1889,22 +1889,32 @@ document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
 document.getElementById('importCsvBtn').addEventListener('click', () => {
   document.getElementById('importCsvInput').click();
 });
-document.getElementById('importCsvInput').addEventListener('change', (e) => {
+// 匯入檔可為 CSV，或 customer.html 產生的 PDF（內附同一份 CSV，附件名稱兩邊須一致）
+async function readImportFile(file){
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const isPdf = String.fromCharCode(...bytes.subarray(0, 5)) === '%PDF-';
+  if(!isPdf) return new TextDecoder('utf-8').decode(bytes);
+  const task = pdfjsLib.getDocument({ data: bytes });
+  try{
+    const attachments = await (await task.promise).getAttachments();
+    const csv = Object.values(attachments || {}).find(a => a.filename === 'customer-data.csv');
+    if(!csv) throw new Error('這份 PDF 沒有可匯入的資料，請用客戶資料表（v1.1.1 以上）重新下載 PDF，或改用 CSV');
+    return new TextDecoder('utf-8').decode(csv.content);
+  }finally{
+    task.destroy();
+  }
+}
+document.getElementById('importCsvInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if(!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try{
-      const count = importCsvText(reader.result);
-      setStatus(`已匯入 ${count} 個欄位`, 'ok');
-    }catch(err){
-      console.error(err);
-      setStatus('匯入失敗：' + err.message, 'err');
-    }
-    e.target.value = '';
-  };
-  reader.onerror = () => setStatus('讀取檔案失敗', 'err');
-  reader.readAsText(file, 'UTF-8');
+  e.target.value = ''; // 讓同一個檔案可以再次匯入
+  try{
+    const count = importCsvText(await readImportFile(file));
+    setStatus(`已匯入 ${count} 個欄位`, 'ok');
+  }catch(err){
+    console.error(err);
+    setStatus('匯入失敗：' + err.message, 'err');
+  }
 });
 document.getElementById('downloadAllBtn').addEventListener('click', generateAllDocuments);
 </script>
