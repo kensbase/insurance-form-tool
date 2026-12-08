@@ -451,7 +451,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.14.4</p>
+    <p>版本 v1.14.5</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -964,11 +964,11 @@ const GENERALI_FIELD_MAP = [
   {page:0,  x:290.4, bottom:363.2, field:'dobYear', size:9, wipe:{x0:290.4, y0:357.4, x1:310.4, y1:364.9}},
   {page:0,  x:247.0, bottom:401.0, field:'occupation', size:11, maxWidth:120},
 
-  // ===== p5 FNA 第6頁 第四部分 產品表：第1列＝投保商品名稱，第2列固定為周大福 =====
-  {page:5,  x:451.6, bottom:484.4, text:'GENERALI', size:7},
-  {page:5,  x:451.6, bottom:497.0, field:'productNameShort', size:7, wrap:true, maxWidth:66, lineHeight:8.5},
-  {page:5,  x:451.6, bottom:533.5, text:'周大福', size:7},
-  {page:5,  x:451.6, bottom:549.0, text:'匠心飛越儲蓄保險計劃', size:7, maxWidth:66},
+  // ===== p5 FNA 第6頁 第四部分 產品表：第1列＝所選投保商品（公司／計劃名稱），第2列固定為匯豐人壽 =====
+  {page:5,  x:451.6, bottom:484.4, field:'productCompany', size:7, maxWidth:66},
+  {page:5,  x:451.6, bottom:497.0, field:'productPlan', size:7, wrap:true, maxWidth:66, lineHeight:8.5},
+  {page:5,  x:451.6, bottom:533.5, text:'匯豐人壽', size:7},
+  {page:5,  x:451.6, bottom:546.1, text:'匯禧保險計劃', size:7},
 
   // ===== p7 FNA 第8頁 聲明簽署 =====
   {page:7,  x:222.0, bottom:578.5, field:'englishName', size:10},
