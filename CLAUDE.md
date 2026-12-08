@@ -11,7 +11,9 @@
 專案有兩個互相獨立的頁面：
 
 - `index.html`（約16-17MB）：保單表格填寫工具，行政使用，以下章節除非特別註明都在講這個檔案
-- `customer.html`（約20KB）：客戶資料表，業務在手機上填寫，完成後以 CSV 檔經系統分享選單（`navigator.share`，需 HTTPS）傳到 LINE／Gmail 或下載，行政再用 `index.html` 的「匯入資料」讀入。沒有投保商品名稱欄位，CSV 也刻意不輸出該列。有自己的頁尾版本號
+- `customer.html`（約30KB）：客戶資料表，業務在手機上填寫，完成後以 CSV 檔經系統分享選單（`navigator.share`，需 HTTPS）傳到 LINE／Gmail 或下載，行政再用 `index.html` 的「匯入資料」讀入。沒有投保商品名稱欄位，CSV 也刻意不輸出該列。有自己的頁尾版本號
+  - 「下載 PDF」把輸入資料排成一頁 A4 表格（`PDF_TABLES` 定義版面，內容過長會整張縮小），pdf-lib／fontkit 與字型按下才載入；字型缺的人名用字改用裝置字型畫成小圖
+- `fonts/NotoSansTC-Regular.ttf`：`customer.html` 的 PDF 字型，內容同 `FONT_BASE64`，但字形已用 fontTools 重新對齊為 4 bytes（`glyf.padding = 4`）。未對齊時 `embedFont(..., {subset: true})` 產生的 PDF 會大量缺字，更換字型時必須再做一次
 
 沒有建置流程、沒有 npm/webpack，就是一個可以直接雙擊打開或丟上 GitHub Pages 的靜態檔案。
 
@@ -114,5 +116,5 @@ for block in d["blocks"]:
 ## 其他慣例
 
 - 使用者給的新資料/需求如果涉及要「新增一份文件類型」，遵循既有模式：新增一個 `XXX_PDF_BASE64` + `XXX_FIELD_MAP`，在表單區塊加對應的欄位/按鈕，`generateAllDocuments()`（下載全部 PDF）裡也要記得補上新文件的 `checkboxes:` 選項（之前漏加過，是個真實踩過的坑）。下載全部會用 `fillMergedPdf()` 合併成單一 PDF（字型只嵌入一次），順序：投保書（依「選擇投保商品」）→ 周大福補充說明（僅周大福）→ 鼎欣 → 信託投保表格。
-- CSV 匯入/匯出功能（`CSV_LABEL_TO_ID`、`exportCsv()`）新增欄位時要同步更新；`customer.html` 的表單與 `GROUPS`（CSV 標籤須與 `CSV_LABEL_TO_ID` 完全一致）也要一起改。
+- CSV 匯入/匯出功能（`CSV_LABEL_TO_ID`、`exportCsv()`）新增欄位時要同步更新；`customer.html` 的表單、`GROUPS`（CSV 標籤須與 `CSV_LABEL_TO_ID` 完全一致）與 `PDF_TABLES` 也要一起改。
 - 響應式版面：手機直向維持原本單欄設計；`@media (min-width:560px) and (orientation:landscape)` 起才套用橫向/桌面版面（兩層：560px 起側邊欄化、900px 起表單雙欄化）。用 `orientation:landscape` 而非單純寬度門檻，是因為 iPhone 橫向寬度依機型只有568~932px，單純用 `min-width:900px` 會漏掉大多數 iPhone。

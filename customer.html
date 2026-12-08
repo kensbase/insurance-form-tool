@@ -110,6 +110,7 @@
     display:grid; gap:8px; padding:12px 18px calc(10px + env(safe-area-inset-bottom));
     border-top:1px solid var(--line);
   }
+  .download-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .note{ margin:0; font-size:13px; line-height:1.55; color:var(--sub); text-align:center; }
   .note.ok{ color:#1a7a3d; }
   .note.err{ color:#b3261e; }
@@ -284,7 +285,7 @@
   </form>
 
   <div class="page-footnote">
-    <p>版本 v1.0.1</p>
+    <p>版本 v1.1.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
   </div>
@@ -303,7 +304,10 @@
   <div class="sheet-actions">
     <p class="note" id="note" role="status"></p>
     <button type="button" class="btn" id="shareBtn">分享到 LINE／Gmail</button>
-    <button type="button" class="btn secondary" id="downloadBtn">下載檔案</button>
+    <div class="download-row">
+      <button type="button" class="btn secondary" id="downloadBtn">下載 CSV</button>
+      <button type="button" class="btn secondary" id="pdfBtn">下載 PDF</button>
+    </div>
     <button type="button" class="btn plain" id="backBtn">返回修改</button>
   </div>
 </dialog>
@@ -380,13 +384,186 @@ function csvEscape(val){
   return /["\r\n,]/.test(val) ? '"' + val.replace(/"/g, '""') + '"' : val;
 }
 
+function fileNamePart(v){
+  return (v.chineseName || v.englishName).replace(/[^\w\p{Script=Han}]/gu, '') || '未命名';
+}
+
 function buildCsvFile(v){
   const rows = [['欄位', '內容']];
   GROUPS.forEach(g => g.rows.forEach(([label, id]) => rows.push([label, v[id]])));
   const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-  const name = (v.chineseName || v.englishName).replace(/[^\w一-龥]/g, '') || '未命名';
   // 開頭的 BOM 讓 Excel 以 UTF-8 開啟，中文不會變亂碼
-  return new File(['﻿' + csv], `個人資料_${name}.csv`, {type: 'text/csv'});
+  return new File(['﻿' + csv], `個人資料_${fileNamePart(v)}.csv`, {type: 'text/csv'});
+}
+
+// ===== 下載 PDF：一頁 A4 表格，文字為可搜尋的向量文字 =====
+// 每列為 [標籤, 欄位 id] 一組（佔整列）或兩組（左右並排）
+const PDF_TABLES = [
+  ['基本資料', [
+    ['中文姓名', 'chineseName', '英文姓名', 'englishName'],
+    ['出生日期', 'dob', '身分證字號', 'idNumber'],
+    ['國籍', 'nationality', '婚姻狀況', 'maritalStatus'],
+    ['教育程度', 'education', '手機號碼', 'contactNumber'],
+    ['電子郵件', 'email'],
+    ['居住地址', 'address'],
+  ]],
+  ['職業資料', [
+    ['職稱', 'occupation', '行業別', 'industry'],
+    ['公司名稱', 'companyName'],
+    ['公司地址', 'companyAddress'],
+  ]],
+  ...[['受益人', 'beneficiary'], ['第二受益人', 'beneficiary2']].map(([title, p]) => [title, [
+    ['中文姓名', p + 'ChineseName', '英文姓名', p + 'Info'],
+    ['出生日期', p + 'Dob', '護照號碼', p + 'Passport'],
+    ['地址', p + 'Address'],
+  ]]),
+];
+
+function loadScript(src){
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => { s.remove(); reject(new Error('無法載入 ' + src)); };
+    document.head.append(s);
+  });
+}
+
+// PDF 程式庫與字型（約 2.6MB）按下「下載 PDF」才載入，不影響表單開啟速度
+let pdfAssets = null;
+function loadPdfAssets(){
+  if(!pdfAssets){
+    pdfAssets = Promise.all([
+      fetch('fonts/NotoSansTC-Regular.ttf').then(r => {
+        if(!r.ok) throw new Error('字型載入失敗 ' + r.status);
+        return r.arrayBuffer();
+      }),
+      loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'),
+      loadScript('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js'),
+    ]).then(([font]) => font);
+    pdfAssets.catch(() => { pdfAssets = null; }); // 失敗後可再按一次重試
+  }
+  return pdfAssets;
+}
+
+async function buildPdfFile(v){
+  const fontBytes = await loadPdfAssets();
+  const L = PDFLib;
+  const doc = await L.PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  doc.setTitle('客戶資料表');
+  const font = await doc.embedFont(fontBytes, {subset: true});
+  const glyphs = new Set(font.getCharacterSet());
+  const page = doc.addPage([595.28, 841.89]);
+  const hex = h => L.rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+  const INK = hex('#1c1c1e'), SUB = hex('#444444'), RED = hex('#8b1a1a'), LINE = hex('#aaa6a0'), SHADE = hex('#f4f2ee'), WHITE = hex('#ffffff');
+
+  // 字型缺字（堃、喆、煊等人名用字）時，用裝置內建字型把該字畫成小圖補上
+  const rare = new Map();
+  async function prepareRare(text){
+    for(const ch of text){
+      if(glyphs.has(ch.codePointAt(0)) || rare.has(ch)) continue;
+      const PX = 160, c = document.createElement('canvas');
+      let g = c.getContext('2d');
+      const face = `${PX}px "PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif`;
+      g.font = face;
+      const w = Math.max(1, Math.ceil(g.measureText(ch).width));
+      c.width = w;
+      c.height = PX * 1.4;
+      g = c.getContext('2d');
+      g.font = face;
+      g.fillStyle = '#1c1c1e';
+      g.fillText(ch, 0, PX);
+      rare.set(ch, {img: await doc.embedPng(c.toDataURL('image/png')), w: w / PX});
+    }
+  }
+  const charWidth = (ch, size) => rare.has(ch) ? rare.get(ch).w * size : font.widthOfTextAtSize(ch, size);
+  const textWidth = (t, size) => [...t].reduce((sum, ch) => sum + charWidth(ch, size), 0);
+
+  // top-down 座標；cy 為文字的垂直中心
+  function draw(text, x, cy, size, color, bold){
+    const y = 841.89 - cy - size * 0.37;
+    let run = '';
+    const flush = () => {
+      if(!run) return;
+      if(bold) page.pushOperators(L.pushGraphicsState(), L.setTextRenderingMode(L.TextRenderingMode.FillAndOutline),
+        L.setLineWidth(size * 0.03), L.setStrokingRgbColor(color.red, color.green, color.blue));
+      page.drawText(run, {x, y, size, font, color});
+      if(bold) page.pushOperators(L.popGraphicsState());
+      x += textWidth(run, size);
+      run = '';
+    };
+    for(const ch of text){
+      if(!rare.has(ch)){ run += ch; continue; }
+      flush();
+      const r = rare.get(ch);
+      page.drawImage(r.img, {x, y: y - size * 0.4, width: r.w * size, height: size * 1.4});
+      x += r.w * size;
+    }
+    flush();
+  }
+
+  // 英文與數字盡量不從中間斷開，單一字串超過整格寬度才逐字斷
+  function wrap(text, size, max){
+    const lines = [];
+    let line = '';
+    for(const token of text.match(/[!-~]+ ?|[^!-~]/gu) || []){
+      if(textWidth((line + token).trimEnd(), size) <= max){ line += token; continue; }
+      if(line){ lines.push(line.trimEnd()); line = ''; }
+      for(const ch of token){
+        if(line && textWidth((line + ch).trimEnd(), size) > max){ lines.push(line); line = ''; }
+        line += ch;
+      }
+    }
+    lines.push(line.trimEnd());
+    return lines;
+  }
+
+  const X0 = 42.5, W = 510.3, LABEL = 70.9, HALF = W / 2, PAD = 7, TOP = 104, BOTTOM = 808;
+  const clean = t => (t || '').normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '');
+  const cells = row => row.length === 4
+    ? [[row[0], row[1], X0, HALF], [row[2], row[3], X0 + HALF, HALF]]
+    : [[row[0], row[1], X0, W]];
+  for(const [, rows] of PDF_TABLES) for(const row of rows) for(const [, id] of cells(row)) await prepareRare(clean(v[id]));
+
+  // 內容很長時整張表等比例縮小，確保維持一頁
+  let k = 1, tables;
+  for(;; k *= 0.95){
+    const size = 11 * k, lead = size * 1.35;
+    tables = PDF_TABLES.map(([title, rows]) => ({title, rows: rows.map(row => {
+      const cs = cells(row).map(([label, id, x, w]) => ({label, x, w, lines: wrap(clean(v[id]), size, w - LABEL - PAD * 2)}));
+      const min = /地址/.test(row[0]) ? 35.4 : 27.2;
+      return {cs, h: Math.max(min * k, Math.max(...cs.map(c => c.lines.length)) * lead + 8 * k)};
+    })}));
+    const total = tables.reduce((sum, t) => sum + (22.7 + 12.8) * k + t.rows.reduce((a, r) => a + r.h, 0), 0);
+    if(TOP + total - 12.8 * k <= BOTTOM) break;
+  }
+
+  draw('客戶資料表', X0, 60, 20, INK, true);
+  const dateText = '填表日期：' + localDate();
+  draw(dateText, X0 + W - textWidth(dateText, 9.5), 66, 9.5, SUB);
+  const rect = (x, top, w, h, opt) => page.drawRectangle({x, y: 841.89 - top - h, width: w, height: h, ...opt});
+  rect(X0, 82, W, 2, {color: RED});
+
+  let y = TOP;
+  for(const t of tables){
+    rect(X0, y, W, 22.7 * k, {color: RED, borderColor: RED, borderWidth: 0.7});
+    draw(t.title, X0 + PAD, y + 11.35 * k, 11 * k, WHITE, true);
+    y += 22.7 * k;
+    for(const row of t.rows){
+      for(const c of row.cs){
+        rect(c.x, y, LABEL, row.h, {color: SHADE, borderColor: LINE, borderWidth: 0.7});
+        rect(c.x + LABEL, y, c.w - LABEL, row.h, {borderColor: LINE, borderWidth: 0.7});
+        draw(c.label, c.x + PAD, y + row.h / 2, 9.5 * k, SUB);
+        const lead = 11 * k * 1.35;
+        c.lines.forEach((line, i) =>
+          draw(line, c.x + LABEL + PAD, y + row.h / 2 + (i - (c.lines.length - 1) / 2) * lead, 11 * k, INK));
+      }
+      y += row.h;
+    }
+    y += 12.8 * k;
+  }
+  return new File([await doc.save()], `客戶資料表_${fileNamePart(v)}.pdf`, {type: 'application/pdf'});
 }
 
 function el(tag, text, cls){
@@ -428,6 +605,7 @@ function setNote(msg, cls){
 }
 
 let csvFile = null;
+let sheetValues = null; // 核對畫面上的資料，PDF 用同一份
 let dirty = false; // 有尚未匯出的輸入
 
 function canShareFile(file){
@@ -437,6 +615,7 @@ function canShareFile(file){
 
 $('doneBtn').addEventListener('click', () => {
   const v = getValues();
+  sheetValues = v;
   csvFile = buildCsvFile(v);
   renderSummary(v);
   const ok = canShareFile(csvFile);
@@ -455,21 +634,39 @@ $('shareBtn').addEventListener('click', async () => {
   }catch(err){
     if(err.name === 'AbortError') return; // 使用者自行取消
     console.error(err);
-    setNote('無法開啟分享選單，請改用「下載檔案」。', 'err');
+    setNote('無法開啟分享選單，請改用「下載 CSV」。', 'err');
   }
 });
 
-$('downloadBtn').addEventListener('click', () => {
-  const url = URL.createObjectURL(csvFile);
+function downloadFile(file){
+  // 一律當成一般檔案下載：iOS Safari 遇到 application/pdf 會在原分頁直接開啟，蓋掉表單
+  const url = URL.createObjectURL(new Blob([file], {type: 'application/octet-stream'}));
   const a = document.createElement('a');
   a.href = url;
-  a.download = csvFile.name;
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  setTimeout(() => URL.revokeObjectURL(url), 300000); // iOS 會先詢問是否下載，保留久一點
+  setNote('已開始下載：' + file.name, 'ok');
+}
+
+$('downloadBtn').addEventListener('click', () => {
+  downloadFile(csvFile);
   dirty = false;
-  setNote('已開始下載：' + csvFile.name, 'ok');
+});
+
+// PDF 無法匯入行政的工具，所以只下載 PDF 不算已匯出，離開頁面時仍會提醒
+$('pdfBtn').addEventListener('click', async () => {
+  $('pdfBtn').disabled = true;
+  setNote('PDF 產生中，第一次需要幾秒鐘…');
+  try{
+    downloadFile(await buildPdfFile(sheetValues));
+  }catch(err){
+    console.error(err);
+    setNote('PDF 產生失敗，請確認網路連線後再試一次。', 'err');
+  }
+  $('pdfBtn').disabled = false;
 });
 
 $('backBtn').addEventListener('click', () => $('sheet').close());
@@ -496,8 +693,11 @@ window.addEventListener('beforeunload', e => {
 });
 
 // 出生日期上限為今天（以裝置當地日期計算）
-const now = new Date();
-const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function localDate(){
+  const now = new Date();
+  return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+const today = localDate();
 document.querySelectorAll('input[type="date"]').forEach(i => { i.max = today; });
 syncAddressFields();
 </script>
