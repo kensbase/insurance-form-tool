@@ -269,6 +269,31 @@
         <input type="text" id="beneficiaryPassport" placeholder="請輸入護照號碼" autocapitalize="characters" autocorrect="off" spellcheck="false">
       </div>
     </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="beneficiaryGender">受益人性別</label>
+        <select id="beneficiaryGender">
+          <option value="">未選擇</option>
+          <option value="男">男</option>
+          <option value="女">女</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="beneficiaryRelation">受益人與申請人（本人）關係</label>
+        <select id="beneficiaryRelation">
+          <option value="">未選擇</option>
+          <option value="配偶">配偶</option>
+          <option value="子女">子女</option>
+          <option value="父母">父母</option>
+          <option value="兄弟姊妹">兄弟姊妹</option>
+          <option value="__custom__">其他（自行輸入）</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="beneficiaryRelationCustomField" hidden>
+      <label for="beneficiaryRelationCustom">受益人與申請人關係（請用英文）</label>
+      <input type="text" id="beneficiaryRelationCustom" placeholder="例：NEPHEW">
+    </div>
     <label class="checkbox-field">
       <input type="checkbox" id="beneficiaryAddressDiffer">
       受益人地址與申請人（本人）地址不同
@@ -301,6 +326,31 @@
         <input type="text" id="beneficiary2Passport" placeholder="請輸入護照號碼" autocapitalize="characters" autocorrect="off" spellcheck="false">
       </div>
     </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="beneficiary2Gender">第二受益人性別</label>
+        <select id="beneficiary2Gender">
+          <option value="">未選擇</option>
+          <option value="男">男</option>
+          <option value="女">女</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="beneficiary2Relation">第二受益人與申請人（本人）關係</label>
+        <select id="beneficiary2Relation">
+          <option value="">未選擇</option>
+          <option value="配偶">配偶</option>
+          <option value="子女">子女</option>
+          <option value="父母">父母</option>
+          <option value="兄弟姊妹">兄弟姊妹</option>
+          <option value="__custom__">其他（自行輸入）</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="beneficiary2RelationCustomField" hidden>
+      <label for="beneficiary2RelationCustom">第二受益人與申請人關係（請用英文）</label>
+      <input type="text" id="beneficiary2RelationCustom" placeholder="例：NEPHEW">
+    </div>
     <label class="checkbox-field">
       <input type="checkbox" id="beneficiary2AddressDiffer">
       第二受益人地址與申請人（本人）地址不同
@@ -313,7 +363,7 @@
   </form>
 
   <div class="page-footnote">
-    <p>版本 v1.3.1</p>
+    <p>版本 v1.4.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>本工具僅供內部資料整理，送出前請自行核對內容。</p>
   </div>
@@ -371,6 +421,8 @@ const GROUPS = [
     ['受益人中文姓名', 'beneficiaryChineseName', '中文姓名'],
     ['受益人出生日期(YYYY-MM-DD)', 'beneficiaryDob', '出生日期'],
     ['受益人護照號碼', 'beneficiaryPassport', '護照號碼'],
+    ['受益人性別', 'beneficiaryGender', '性別'],
+    ['受益人與申請人關係', 'beneficiaryRelation', '與申請人關係'],
     ['受益人地址', 'beneficiaryAddress', '地址'],
   ]},
   {title: '第二受益人', rows: [
@@ -378,6 +430,8 @@ const GROUPS = [
     ['第二受益人中文姓名', 'beneficiary2ChineseName', '中文姓名'],
     ['第二受益人出生日期(YYYY-MM-DD)', 'beneficiary2Dob', '出生日期'],
     ['第二受益人護照號碼', 'beneficiary2Passport', '護照號碼'],
+    ['第二受益人性別', 'beneficiary2Gender', '性別'],
+    ['第二受益人與申請人關係', 'beneficiary2Relation', '與申請人關係'],
     ['第二受益人地址', 'beneficiary2Address', '地址'],
   ]},
 ];
@@ -400,6 +454,7 @@ function getValues(){
   ['beneficiary', 'beneficiary2'].forEach(p => {
     const own = $(p + 'AddressDiffer').checked ? v[p + 'Address'] : '';
     const exists = v[p + 'Info'] || v[p + 'ChineseName'] || v[p + 'Dob'] || v[p + 'Passport'];
+    if(v[p + 'Relation'] === '__custom__') v[p + 'Relation'] = $(p + 'RelationCustom').value.trim();
     v[p + 'Address'] = own || (exists ? v.address : '');
   });
   return v;
@@ -438,6 +493,7 @@ const PDF_TABLES = [
   ...[['受益人', 'beneficiary'], ['第二受益人', 'beneficiary2']].map(([title, p]) => [title, [
     ['中文姓名', p + 'ChineseName', '英文姓名', p + 'Info'],
     ['出生日期', p + 'Dob', '護照號碼', p + 'Passport'],
+    ['性別', p + 'Gender', '與申請人關係', p + 'Relation'],
     ['地址', p + 'Address'],
   ]]),
 ];
@@ -710,6 +766,7 @@ $('backBtn').addEventListener('click', () => $('sheet').close());
 function syncAddressFields(){
   ['beneficiary', 'beneficiary2'].forEach(p => {
     $(p + 'AddressField').hidden = !$(p + 'AddressDiffer').checked;
+    $(p + 'RelationCustomField').hidden = $(p + 'Relation').value !== '__custom__';
   });
 }
 $('form').addEventListener('input', () => {
