@@ -501,7 +501,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.17.2</p>
+    <p>版本 v1.17.3</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
@@ -1110,7 +1110,7 @@ const GENERALI_FIELD_MAP = [
   {page:26, x:81.0,  bottom:486.0, field:'englishName', size:9, align:'center', maxWidth:74},
   {page:26, x:157.0, bottom:486.0, text:'SELF', size:9, align:'center'},
   {page:26, x:224.5, bottom:486.0, field:'idNumber', size:9, align:'center', maxWidth:59},
-  {page:26, x:285.0, bottom:486.0, field:'dobYmd', size:9, align:'center', maxWidth:53},
+  {page:26, x:285.0, bottom:486.0, field:'dob', size:9, align:'center', maxWidth:53},
   {page:26, x:338.5, bottom:486.0, text:'Taiwan', size:9, align:'center'},
   {page:26, x:389.0, bottom:486.0, text:'Taiwan', size:9, align:'center'},
   {page:26, x:416.5, bottom:478.5, field:'address', size:7, wrap:true, maxWidth:156, lineHeight:8},
@@ -1122,7 +1122,7 @@ const GENERALI_FIELD_MAP = [
       {page:26, x:156.5, bottom:b, field:p + 'RelationEn', size:9, align:'center', maxWidth:68},
       {page:26, x:217.5, bottom:b, field:p + 'GenderEn', size:9, align:'center', maxWidth:46},
       {page:26, x:269.5, bottom:b, field:p + 'Passport', size:8, align:'center', maxWidth:50},
-      {page:26, x:319.3, bottom:b, field:p + 'DobYmd', size:8, align:'center', maxWidth:42},
+      {page:26, x:319.3, bottom:b, field:p + 'Dob', size:8, align:'center', maxWidth:42},
       {page:26, x:363.0, bottom:b, field:p + 'Country', size:9, align:'center'},
       {page:26, x:405.5, bottom:b, field:p + 'Country', size:9, align:'center'},
       {page:26, x:451.5, bottom:b, field:p + 'Country', size:9, align:'center'},
@@ -1340,8 +1340,6 @@ function getValues(){
   ids.forEach(id => { vals[id] = document.getElementById(id).value.trim(); });
   const rawDob = vals.dob;
   vals.dob = formatDob(rawDob);
-  // 信託核實表格的日期格式為 YYYY/MM/DD
-  vals.dobYmd = rawDob.replace(/-/g, '/');
   vals.dobDay = rawDob ? rawDob.slice(8,10) : '';
   vals.dobMonth = rawDob ? rawDob.slice(5,7) : '';
   vals.dobYear = rawDob ? rawDob.slice(0,4) : '';
@@ -1397,7 +1395,6 @@ function getValues(){
     const relation = vals[p + 'Relation'];
     vals[p + 'RelationEn'] = has ? (RELATION_EN[relation] || relation) : '';
     vals[p + 'GenderEn'] = has ? (GENDER_EN[vals[p + 'Gender']] || '') : '';
-    vals[p + 'DobYmd'] = document.getElementById(p + 'Dob').value.replace(/-/g, '/');
     vals[p + 'Country'] = has ? 'Taiwan' : '';
   });
   return vals;
