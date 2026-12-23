@@ -120,6 +120,7 @@ for block in d["blocks"]:
 - 使用者給的新資料/需求如果涉及要「新增一份文件類型」，遵循既有模式：新增一個 `XXX_PDF_BASE64` + `XXX_FIELD_MAP`，在表單區塊加對應的欄位/按鈕，`generateAllDocuments()`（下載全部 PDF）裡也要記得補上新文件的 `checkboxes:` 選項（之前漏加過，是個真實踩過的坑）。下載全部會用 `fillMergedPdf()` 合併成單一 PDF（字型只嵌入一次），順序：投保書（依「選擇投保商品」）→ 周大福補充說明（僅周大福）→ 鼎欣 → 信託投保表格。
 - 「匯出輸入資料」按鈕輸出一頁 PDF（`exportDataPdf()`、`DATA_PDF_TABLES`），版面由 `customer.html` 移植，改版面時兩邊要一起改；`exportCsv()` 只留給 Telegram 小幫手呼叫，不要刪。
 - CSV 匯入/匯出功能（`CSV_LABEL_TO_ID`、`buildCsvText()`、`DATA_PDF_TABLES`）新增欄位時要同步更新；`customer.html` 的表單、`GROUPS`（CSV 標籤須與 `CSV_LABEL_TO_ID` 完全一致）與 `PDF_TABLES` 也要一起改。
+- 進入密碼（v1.18.0 起，只有 `index.html`）：`<html class="locked">` 時只顯示 `#gate`，程式在 `<body>` 最前面。通過後把雜湊存進 localStorage `insuranceFormToolGate`，同一瀏覽器不用再輸入；換密碼後舊紀錄自動失效。repo 是公開的，**明文密碼不可寫進任何檔案或 commit**，要換密碼就請使用者提供，用新的隨機 salt 重算 `SALT`／`HASH`（PBKDF2-SHA256，`ITERATIONS` 次）。這只是擋一般訪客的門檻：頁面內容沒有加密，懂技術的人仍能從原始碼看到。
 - 響應式版面：手機直向維持原本單欄設計；`@media (min-width:560px) and (orientation:landscape)` 起才套用橫向/桌面版面（兩層：560px 起側邊欄化、900px 起表單雙欄化）。用 `orientation:landscape` 而非單純寬度門檻，是因為 iPhone 橫向寬度依機型只有568~932px，單純用 `min-width:900px` 會漏掉大多數 iPhone。
 
 ## 目前進度

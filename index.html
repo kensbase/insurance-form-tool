@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="locked">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
 <title>保單表格填寫工具</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -260,9 +261,79 @@ padding-right:8px;
     .footer-bar .two-col .btn{ margin-top:0; }
     .footer-bar .two-col + .two-col{ margin-top:8px; }
   }
+  /* 進入密碼：html 有 locked 時只顯示 #gate */
+  html.locked body > *:not(#gate){ display:none !important; }
+  html:not(.locked) #gate{ display:none; }
+  #gate{ position:fixed; inset:0; overflow:auto; display:flex; align-items:center; justify-content:center; padding:20px; }
+  #gate form{
+    width:100%; max-width:340px; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; padding:24px 20px;
+  }
+  #gate h1{ margin:0 0 16px; font-size:18px; font-weight:600; color:var(--accent); }
+  #gate label{ display:block; font-size:13px; color:var(--sub); margin-bottom:5px; }
+  #gate input{
+    width:100%; padding:10px 11px; font-size:16px; font-family:inherit;
+    border:1px solid #d6d5d1; border-radius:8px; background:#fff; color:var(--ink);
+  }
+  #gate button{
+    width:100%; margin-top:14px; padding:12px; font-size:15px; font-weight:600; font-family:inherit;
+    border:0; border-radius:8px; background:var(--accent); color:var(--accent-ink); cursor:pointer;
+  }
+  #gate button:disabled{ opacity:.6; }
+  #gateMsg{ margin:10px 0 0; min-height:1.4em; font-size:13px; color:var(--accent); }
 </style>
 </head>
 <body>
+
+<div id="gate">
+  <form id="gateForm">
+    <h1>保單表格填寫工具</h1>
+    <label for="gatePassword">請輸入密碼</label>
+    <input type="password" id="gatePassword" inputmode="numeric" autocomplete="current-password" required autofocus>
+    <button type="submit" id="gateBtn">進入</button>
+    <p id="gateMsg" role="alert"></p>
+  </form>
+</div>
+<script>
+// 進入密碼：只存 PBKDF2 雜湊，不要把明文密碼寫進這個公開專案。換密碼的方法見 CLAUDE.md。
+// 放在頁面最前面，不必等後面十幾 MB 的範本載入就能輸入。
+(function(){
+  const SALT = '81bce967cb7cce544bf30627451df50c', HASH = 'b6e7c8f4b3ccffdc9edd9a4b1debb6dbc57a9f66e04a95af866a892e59d6e6d5', ITERATIONS = 600000, KEY = 'insuranceFormToolGate';
+  const unlock = () => {
+    document.documentElement.classList.remove('locked');
+    window.dispatchEvent(new Event('resize')); // 重算頁首、底部列的高度
+  };
+  let saved = null;
+  try{ saved = localStorage.getItem(KEY); }catch(e){}
+  if(saved === HASH){ unlock(); return; }
+  const input = document.getElementById('gatePassword');
+  const btn = document.getElementById('gateBtn');
+  const msg = document.getElementById('gateMsg');
+  document.getElementById('gateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    btn.disabled = true; msg.textContent = '';
+    try{
+      const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(input.value.trim()), 'PBKDF2', false, ['deriveBits']);
+      const salt = Uint8Array.from(SALT.match(/../g), x => parseInt(x, 16));
+      const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt, iterations:ITERATIONS }, key, 256);
+      const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+      if(hex === HASH){
+        try{ localStorage.setItem(KEY, HASH); }catch(e){}
+        input.value = '';
+        unlock();
+      }else{
+        msg.textContent = '密碼不正確，請再試一次。';
+        input.select();
+      }
+    }catch(err){
+      console.error(err);
+      msg.textContent = '這個瀏覽器無法驗證密碼，請更新瀏覽器後再試。';
+    }finally{
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
 
 <header>
   <h1>保單表格填寫工具</h1>
@@ -501,7 +572,7 @@ padding-right:8px;
   </div>
 
   <div class="page-footnote">
-    <p>版本 v1.17.3</p>
+    <p>版本 v1.18.0</p>
     <p>© 2026　版權所有，不得轉載或另作他用。</p>
     <p>免責聲明：本工具僅供內部資料整理與表單預填參考，所產生之 PDF 內容請務必於送出前自行核對正確性；如有誤植、遺漏或版本落差，本工具不負任何法律責任。</p>
   </div>
